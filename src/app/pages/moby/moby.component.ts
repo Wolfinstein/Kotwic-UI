@@ -61,7 +61,7 @@ const DUO_BONUS: Record<string, { duo: number; duoPlus: number }> = {
   'Merihim': { duo: 1.20, duoPlus: 1.50 },
   'Bokrug': { duo: 1.20, duoPlus: 1.50 },
   'Zepar': { duo: 1.26, duoPlus: 1.60 },
-  'Malphas': { duo: 1.60, duoPlus: 1.70 },
+  'Malphas': { duo: 1.26, duoPlus: 1.70 },
   'Hastur': { duo: 3.00, duoPlus: 3.20 },
 };
 
