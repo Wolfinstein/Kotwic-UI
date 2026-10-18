@@ -168,7 +168,7 @@ export const MOB_COMBAT_PROFILES: Record<string, MobCombatProfile> = {
     minMobDmg: '600-850',
     maxMobDmg: '700-950',
     attacksPerRound: 12,
-    critChance: 1.7,
+    critChance: 1.1,
     critMulti: 6.5,
     unik: { biala: 0, palna: 0, dystans: 0 },
     special: { kind: 'merihim' },
