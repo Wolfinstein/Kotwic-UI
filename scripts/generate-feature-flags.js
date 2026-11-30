@@ -8,7 +8,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const ekspedycjaEnabled = process.env.EKSPEDYCJA_ENABLED !== 'false';
+// Disabled by default — set EKSPEDYCJA_ENABLED=true to turn the simulator back on.
+const ekspedycjaEnabled = process.env.EKSPEDYCJA_ENABLED === 'true';
 // Public URL of the compact expedition-reports file on Vercel Blob (see
 // scripts/build-expedition-reports.js). Empty = use the local
 // public/data/expedition-reports.json (handy for `npm start` before uploading).
