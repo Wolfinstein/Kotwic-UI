@@ -29,7 +29,7 @@ import { max } from 'rxjs';
 export class DashboardService {
   /**
    * @param extraBaseLife Additional baseLife to inject before any baseLife-dependent talismans/arcanes
-   * run (Życie i Śmierć × Tchnienie Śmierci's up-to-+400% bonus, Majestat's +7%/point bonus, and the
+   * run (Życie i Śmierć × Tchnienie Śmierci's up-to-+400% bonus, Majestat's +7%/point bonus, capped at +300%, and the
    * final Wzmocniony-set punktyZycia% bonus) so it compounds with them exactly like equipment/umagi
    * baseLife does. Used by the expedition simulator to fold Aura Bestii's team-wide HP bonus into a
    * single player's dashboard instead of adding it as a separate flat amount afterwards.

@@ -442,7 +442,8 @@ export class TalismanyAndArkany {
   }
   private doMajestat(player: Player): Player {
     player.addAllDps(this.aMajestat);
-    player.setLife(Math.floor(player.life + player.baseLife * (this.aMajestat * 0.07)));
+    // +7% base HP per point, capped at +300%; points past the cap only add DPS.
+    player.setLife(Math.floor(player.life + player.baseLife * Math.min(this.aMajestat * 0.07, 3)));
     if (this.aMajestat > 0) {
       player.setHalvedRegen(true);
     }
