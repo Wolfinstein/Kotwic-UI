@@ -1299,6 +1299,7 @@ export class DashboardService {
       player.stats.addNonAgnosticStats(stats)
       const bonusResults = this.resolveBonuses(player.bonuses, player, weapon);
       let trafienieLegDystans = 0;
+      const isLegendary = [ItemRarity.LEGENDARNY, ItemRarity.LEGENDARNY_DOBRY, ItemRarity.LEGENDARNY_DOSKONALY].includes(weapon.getRarity());
       minDmg += bonusResults.minDmg;
 
       maxDmg += bonusResults.maxDmg;
@@ -1339,19 +1340,21 @@ export class DashboardService {
         minDmg += player.stats.minDpsDystans1h + Math.floor(player.stats.sila / 4);
         maxDmg += player.stats.maxDpsDystans1h + Math.floor(player.stats.sila / 4);
         ataki += player.stats.atakiDystans1h;
-        trafienie += (player.stats.trafienieDystans + player.stats.sila + Math.floor(player.stats.spostrzegawczosc * 2) + (player.stats.zwinnosc * 2)) * trafienieProcentowe;
+        // Only legendary ranged weapons add Siła to hit chance.
+        if (isLegendary) trafienieLegDystans += player.stats.sila;
+        trafienie += (player.stats.trafienieDystans + trafienieLegDystans + Math.floor(player.stats.spostrzegawczosc * 2) + (player.stats.zwinnosc * 2)) * trafienieProcentowe;
         critChance += player.stats.critChanceDystans;
         critMulti += player.stats.critMultiDystans1h + 3.5;
-        trafienieLegDystans += player.stats.sila;
       } else if (genre === ItemGenre.RANGE_2H) {
         trafienieProcentowe = Math.floor((1 + player.stats.trafienieProcentoweDystans) * 100) / 100;
         minDmg += player.stats.minDpsDystans2h + Math.floor(player.stats.sila / 2);
         maxDmg += player.stats.maxDpsDystans2h + Math.floor(player.stats.sila / 2);
         ataki += player.stats.atakiDystans2h;
-        trafienie += (player.stats.trafienieDystans + Math.floor(player.stats.sila / 2) + (player.stats.spostrzegawczosc * 2) + (player.stats.zwinnosc * 2)) * trafienieProcentowe;
+        // Only legendary ranged weapons add Siła to hit chance.
+        if (isLegendary) trafienieLegDystans += player.stats.sila / 2;
+        trafienie += (player.stats.trafienieDystans + Math.floor(trafienieLegDystans) + (player.stats.spostrzegawczosc * 2) + (player.stats.zwinnosc * 2)) * trafienieProcentowe;
         critChance += player.stats.critChanceDystans;
         critMulti += player.stats.critMultiDystans2h + 3.5;
-        trafienieLegDystans += player.stats.sila / 2;
       }
 
       const preLaczneMin = minDmg;
