@@ -245,16 +245,17 @@ function computeRosterBonus(levelCap: number | null, joinedLevelSum: number, pla
 }
 
 /**
- * Talizman Lewiatan: only meaningful in real-time combat, not the static
- * calculator — each crit the player takes grants a flat obrona/odpornosc
- * buff that resets at the start of every round, plus HP regen at tier 3+.
+ * Talizman Lewiatan: total HP ×1.1/1.2/1.3/1.4 for the owner and all allies — in a team only the
+ * highest level counts. Each player's character is given the team-best level before calculateStuff().
  */
-const LEWIATAN_BONUS: Record<number, { obrona: number; odpornosc: number; hpRegen: number }> = {
-  1: { obrona: 5, odpornosc: 3, hpRegen: 0 },
-  2: { obrona: 10, odpornosc: 6, hpRegen: 0 },
-  3: { obrona: 20, odpornosc: 10, hpRegen: 40 },
-  4: { obrona: 26, odpornosc: 14, hpRegen: 80 },
-};
+function teamLewiatanLevel(savedPlayers: { character: Character }[]): number {
+  return Math.max(0, ...savedPlayers.map(p => p.character.talizmanLevels?.lewiatan ?? 0));
+}
+
+function withTeamLewiatan(character: Character, level: number): Character {
+  if (!character.talizmanLevels) return character;
+  return { ...character, talizmanLevels: { ...character.talizmanLevels, lewiatan: level } };
+}
 
 /** Szpony Nocy tier 4: each point of Nocny Łowca adds 0.5% chance to also trigger Groza in round 3, capped at 25%. */
 function grozaRound3Chance(szponyNocyTier: number, nocnyLowcaPoints: number): number {
@@ -286,9 +287,6 @@ export interface PlayerCombatState {
   twardosc: number;
   hasGroza: boolean;
   grozaRound3Chance: number;
-  lewiatanLevel: number;
-  lewiatanBonusObrona: number;
-  lewiatanBonusOdpornosc: number;
   /** Tchnienie Śmierci: sticky once triggered — activates when hp/maxHp drops to/below tchnienieThreshold. */
   tchnienieLevel: number;
   tchnienieThreshold: number;
@@ -594,8 +592,8 @@ function pancerzGunDefenseMultiplier(pancerzLevel: number): number {
 function mobHitDefenseReduction(profile: MobCombatProfile, target: PlayerCombatState): number {
   const effectiveIgnore = Math.max(0, (profile.ignoreObrony ?? 0) - target.twardosc);
   const ignoreFactor = Math.max(0, 1 - effectiveIgnore);
-  const obrona = target.obrona + target.lewiatanBonusObrona;
-  const odpornosc = target.odpornosc + target.lewiatanBonusOdpornosc;
+  const obrona = target.obrona;
+  const odpornosc = target.odpornosc;
   if (profile.weaponGenre === 'dystans') return Math.floor(obrona / 4 * ignoreFactor);
   if (profile.weaponGenre === 'biala') return Math.floor(obrona / 2 * ignoreFactor);
   // Palna (gun): Pancerz boosts the non-arcane portion of odpornosc — Skóra Bestii's contribution is excluded, then added back unmultiplied.
@@ -607,18 +605,6 @@ function mobHitDefenseReduction(profile: MobCombatProfile, target: PlayerCombatS
 /** A player weapon's hit chance against the boss itself (not its adds) — uses the ceiling-capped chance when the profile sets playerMaxHitChance. */
 function playerHitChance(w: WeaponDamage): number {
   return w.bossHitChance ?? w.estimatedHitChance ?? 1;
-}
-
-/** Applies the Lewiatan crit-received proc to the target: stacking obrona/odpornosc (reset each round) plus HP regen at tier 3+. Returns whether it fired. */
-function applyLewiatanProc(target: PlayerCombatState): boolean {
-  const bonus = LEWIATAN_BONUS[target.lewiatanLevel];
-  if (!bonus) return false;
-  target.lewiatanBonusObrona += bonus.obrona;
-  target.lewiatanBonusOdpornosc += bonus.odpornosc;
-  if (bonus.hpRegen > 0 && target.alive) {
-    target.hp = Math.min(target.maxHp, target.hp + bonus.hpRegen);
-  }
-  return true;
 }
 
 /**
@@ -734,6 +720,7 @@ export function computeCombatPreview(
   const levelCap = resolveLevelCap(profile, star);
   const rosterBonus = computeRosterBonus(levelCap, joinedLevelSum, savedPlayers.length, profile?.rosterBonusDamageCapDivisor ?? 1);
   const auraBestiiBonus = computeAuraBestiiTeamBonus(savedPlayers);
+  const lewiatanTeamLevel = teamLewiatanLevel(savedPlayers);
   const dmgStarMulti = yogSothoth ? 1 : mobDamageStarMultiplier(star);
   const attacksPerRound = yogSothoth ? YOG_SOTHOTH_ATTACKS_PER_ROUND : (profile?.attacksPerRound ?? 0);
 
@@ -743,7 +730,7 @@ export function computeCombatPreview(
 
   const players: CombatPreviewPlayer[] = savedPlayers.map(saved => {
     const character: Character = {
-      ...saved.character,
+      ...withTeamLewiatan(saved.character, lewiatanTeamLevel),
       obronaPrzeciwnika: mobObrona,
       odpornoscPrzeciwnika: mobOdpornosc,
       szczesciePrzeciwnika: mobSzczescie,
@@ -781,9 +768,6 @@ export function computeCombatPreview(
       twardosc: dashboard.twardrosc ?? 0,
       hasGroza: saved.character.arcaneLevels?.groza ?? false,
       grozaRound3Chance: grozaRound3Chance(saved.character.talizmanLevels?.szponyNocy ?? 0, saved.character.arcaneLevels?.nocnyLowca ?? 0),
-      lewiatanLevel: saved.character.talizmanLevels?.lewiatan ?? 0,
-      lewiatanBonusObrona: 0,
-      lewiatanBonusOdpornosc: 0,
       tchnienieLevel,
       tchnienieThreshold: tchnienieActivationThreshold(saved.character.talizmanLevels?.zycieISmierc ?? 0, tchnienieLevel),
       tchnienieActive: false,
@@ -958,10 +942,11 @@ export function simulateExpedition(
   const levelCap = resolveLevelCap(profile, star);
   const rosterBonus = computeRosterBonus(levelCap, joinedLevelSum, savedPlayers.length, profile?.rosterBonusDamageCapDivisor ?? 1);
   const auraBestiiBonus = computeAuraBestiiTeamBonus(savedPlayers);
+  const lewiatanTeamLevel = teamLewiatanLevel(savedPlayers);
 
   const players: PlayerCombatState[] = savedPlayers.map(saved => {
     const characterBase: Character = {
-      ...saved.character,
+      ...withTeamLewiatan(saved.character, lewiatanTeamLevel),
       obronaPrzeciwnika: mobObrona,
       odpornoscPrzeciwnika: mobOdpornosc,
       szczesciePrzeciwnika: mobSzczescie,
@@ -1024,9 +1009,6 @@ export function simulateExpedition(
       twardosc: dashboard.twardrosc ?? 0,
       hasGroza: saved.character.arcaneLevels?.groza ?? false,
       grozaRound3Chance: grozaRound3Chance(saved.character.talizmanLevels?.szponyNocy ?? 0, saved.character.arcaneLevels?.nocnyLowca ?? 0),
-      lewiatanLevel: saved.character.talizmanLevels?.lewiatan ?? 0,
-      lewiatanBonusObrona: 0,
-      lewiatanBonusOdpornosc: 0,
       tchnienieLevel,
       tchnienieThreshold: tchnienieActivationThreshold(saved.character.talizmanLevels?.zycieISmierc ?? 0, tchnienieLevel),
       tchnienieActive: false,
@@ -1429,8 +1411,6 @@ export function simulateExpedition(
   for (let r = 0; r < ROUNDS; r++) {
     roundsElapsed = r + 1;
     for (const p of players) {
-      p.lewiatanBonusObrona = 0;
-      p.lewiatanBonusOdpornosc = 0;
       p.damageDealtThisRound = 0;
       p.ignoreDisabledThisRound = false;
     }
@@ -1769,9 +1749,6 @@ export function simulateExpedition(
         pushDeath(target.name, 'players', r + 1);
       }
       if (hit) {
-        if (crit && applyLewiatanProc(target)) {
-          pushNote(target.name, `${target.name} aktywuje Lewiatana`, r + 1);
-        }
         if (tryActivateTchnienie(target)) {
           const dmgBonus = 5 * target.tchnienieLevel;
           const trafPenalty = target.tchnienieLevel;

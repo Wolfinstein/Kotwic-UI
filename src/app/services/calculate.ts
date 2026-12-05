@@ -70,6 +70,8 @@ export class DashboardService {
     this.calculateRasa(c, player);
     this.calculateTalizmanyAndArkany(c, player);
     this.calculateHuntBonuses(c, player);
+    // Talizman Lewiatan: total HP ×1.1/1.2/1.3/1.4 (team-wide; only the highest level in a team counts — the expedition sim passes that level in).
+    player.lifeMultiplier *= 1 + 0.1 * Math.min(Math.max(c.talizmanLevels?.lewiatan ?? 0, 0), 4);
     this.calculateOneTimeBonus(c, player);
     this.calculateEventBonus(c, player);
     this.calculateBonusZPolowania(c, player);
@@ -1024,7 +1026,7 @@ export class DashboardService {
         wiedza: player.stats.wiedza
       };
 
-      // Regen scales off the final HP total, including lifeMultiplier bonuses (e.g. Adrenalina ×1.15).
+      // Regen scales off the final HP total, including lifeMultiplier bonuses (e.g. Adrenalina ×1.15, Lewiatan ×1.1–1.4).
       const regenPoolSize = Math.floor((player.life + player.baseLife + Math.floor(player.stats.punktyZycia * player.baseLife)) * player.lifeMultiplier);
       const regenBase = Math.floor(regenPoolSize * player.stats.regen) + player.stats.regenFlat;
       const krewZyciaRegen = Math.floor(regenPoolSize * player.stats.krewZyciaRegenFraction);
