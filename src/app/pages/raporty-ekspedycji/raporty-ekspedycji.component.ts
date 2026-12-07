@@ -59,6 +59,19 @@ export class RaportyEkspedycjiComponent implements OnInit {
   minLevel = signal<number | null>(null);
   maxLevel = signal<number | null>(null);
 
+  /** Lowest and highest player level in the whole dataset — the range the level inputs work in. */
+  levelBounds = computed(() => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const r of this.reports()) {
+      for (const p of r.players) {
+        if (p.level < min) min = p.level;
+        if (p.level > max) max = p.level;
+      }
+    }
+    return Number.isFinite(min) ? { min, max } : { min: 1, max: 1 };
+  });
+
   sortDesc = signal(true);
   page = signal(0);
 
@@ -252,6 +265,28 @@ export class RaportyEkspedycjiComponent implements OnInit {
     // Keep the star filter only if that boss has reports at that star level.
     if (this.stars() !== '' && !this.starOptions().some(o => o.value === this.stars() && o.count > 0)) this.stars.set('');
     this.page.set(0);
+  }
+
+  /** Sets one end of the level range, clamped to the data's bounds and never past the other end. */
+  setLevel(which: 'min' | 'max', value: number | null): void {
+    if (value == null || Number.isNaN(value)) {
+      this.setFilter(which === 'min' ? this.minLevel : this.maxLevel, null);
+      return;
+    }
+    const { min, max } = this.levelBounds();
+    const lo = which === 'max' ? (this.minLevel() ?? min) : min;
+    const hi = which === 'min' ? (this.maxLevel() ?? max) : max;
+    const clamped = Math.min(hi, Math.max(lo, Math.round(value)));
+    this.setFilter(which === 'min' ? this.minLevel : this.maxLevel, clamped);
+  }
+
+  /** Arrow buttons and ↑/↓ keys: an empty field starts at the data's own min/max, otherwise moves by one. */
+  stepLevel(which: 'min' | 'max', delta: number, typed?: string): void {
+    // From the keyboard, step from what is typed in the field even if it hasn't been applied yet.
+    const fromInput = typed != null && typed !== '' ? Number(typed) : null;
+    const current = fromInput ?? (which === 'min' ? this.minLevel() : this.maxLevel());
+    const { min, max } = this.levelBounds();
+    this.setLevel(which, current == null ? (which === 'min' ? min : max) : current + delta);
   }
 
   clearFilters(): void {

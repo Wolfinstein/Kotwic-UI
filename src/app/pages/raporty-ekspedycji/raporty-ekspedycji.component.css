@@ -117,6 +117,56 @@
   color: var(--label-color);
 }
 
+.level-hint {
+  opacity: 0.7;
+  font-size: 0.85em;
+}
+
+.level-stepper {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.filter-field .level-stepper input {
+  padding-right: 22px;
+}
+
+.level-arrows {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  display: flex;
+  flex-direction: column;
+  width: 18px;
+  border-left: 1px solid var(--border-muted);
+}
+
+.level-arrows button {
+  flex: 1;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--label-color);
+  font-size: 0.55rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.level-arrows button:hover {
+  color: var(--color-accent);
+  background: var(--bg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.level-arrows button:first-child {
+  border-top-right-radius: 5px;
+}
+
+.level-arrows button:last-child {
+  border-bottom-right-radius: 5px;
+}
+
 .filter-field input:focus,
 .filter-field select:focus {
   outline: none;

@@ -68,11 +68,29 @@
           </select>
         </label>
         <div class="filter-field">
-          <span>Poziom graczy</span>
+          <span>Poziom graczy <small class="level-hint">({{ levelBounds().min }}–{{ levelBounds().max }})</small></span>
           <div class="level-range">
-            <input type="number" min="1" placeholder="od" aria-label="Minimalny poziom graczy" [ngModel]="minLevel()" (ngModelChange)="setFilter(minLevel, $event ?? null)" />
+            <div class="level-stepper">
+              <input type="number" [min]="levelBounds().min" [max]="levelBounds().max" [placeholder]="'od ' + levelBounds().min"
+                     aria-label="Minimalny poziom graczy" [ngModel]="minLevel()" [ngModelOptions]="{ updateOn: 'blur' }"
+                     (ngModelChange)="setLevel('min', $event)" (keydown.enter)="$any($event.target).blur()"
+                     (keydown.arrowup)="$event.preventDefault(); stepLevel('min', 1, $any($event.target).value)" (keydown.arrowdown)="$event.preventDefault(); stepLevel('min', -1, $any($event.target).value)" />
+              <div class="level-arrows">
+                <button type="button" tabindex="-1" aria-label="Zwiększ minimalny poziom" (click)="stepLevel('min', 1)">▲</button>
+                <button type="button" tabindex="-1" aria-label="Zmniejsz minimalny poziom" (click)="stepLevel('min', -1)">▼</button>
+              </div>
+            </div>
             <span class="level-range-sep">–</span>
-            <input type="number" min="1" placeholder="do" aria-label="Maksymalny poziom graczy" [ngModel]="maxLevel()" (ngModelChange)="setFilter(maxLevel, $event ?? null)" />
+            <div class="level-stepper">
+              <input type="number" [min]="levelBounds().min" [max]="levelBounds().max" [placeholder]="'do ' + levelBounds().max"
+                     aria-label="Maksymalny poziom graczy" [ngModel]="maxLevel()" [ngModelOptions]="{ updateOn: 'blur' }"
+                     (ngModelChange)="setLevel('max', $event)" (keydown.enter)="$any($event.target).blur()"
+                     (keydown.arrowup)="$event.preventDefault(); stepLevel('max', 1, $any($event.target).value)" (keydown.arrowdown)="$event.preventDefault(); stepLevel('max', -1, $any($event.target).value)" />
+              <div class="level-arrows">
+                <button type="button" tabindex="-1" aria-label="Zwiększ maksymalny poziom" (click)="stepLevel('max', 1)">▲</button>
+                <button type="button" tabindex="-1" aria-label="Zmniejsz maksymalny poziom" (click)="stepLevel('max', -1)">▼</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
