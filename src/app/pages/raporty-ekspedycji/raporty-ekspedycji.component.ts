@@ -24,7 +24,7 @@ interface LocationOption {
   count: number;
 }
 
-type FilterKey = 'location' | 'event' | 'boss' | 'stars' | 'difficulty' | 'result' | 'season' | 'playerCount';
+type FilterKey = 'location' | 'event' | 'boss' | 'stars' | 'difficulty' | 'result' | 'season' | 'playerCount' | 'level';
 
 const byTotalDesc = (a: { total: number }, b: { total: number }) => b.total - a.total;
 
@@ -59,17 +59,24 @@ export class RaportyEkspedycjiComponent implements OnInit {
   minLevel = signal<number | null>(null);
   maxLevel = signal<number | null>(null);
 
-  /** Lowest and highest player level in the whole dataset — the range the level inputs work in. */
+  /**
+   * Lowest and highest player level among reports that pass every other active filter — the range
+   * the level inputs offer. Falls back to the whole dataset when nothing else matches.
+   */
   levelBounds = computed(() => {
-    let min = Infinity;
-    let max = -Infinity;
-    for (const r of this.reports()) {
-      for (const p of r.players) {
-        if (p.level < min) min = p.level;
-        if (p.level > max) max = p.level;
+    const scan = (list: ExpeditionReport[]) => {
+      let min = Infinity;
+      let max = -Infinity;
+      for (const r of list) {
+        for (const p of r.players) {
+          if (p.level < min) min = p.level;
+          if (p.level > max) max = p.level;
+        }
       }
-    }
-    return Number.isFinite(min) ? { min, max } : { min: 1, max: 1 };
+      return Number.isFinite(min) ? { min, max } : null;
+    };
+    const all = this.reports();
+    return scan(all.filter(r => this.matches(r, 'level'))) ?? scan(all) ?? { min: 1, max: 1 };
   });
 
   sortDesc = signal(true);
@@ -183,8 +190,8 @@ export class RaportyEkspedycjiComponent implements OnInit {
     if (skip !== 'result' && result && (result === 'W') !== r.won) return false;
     if (skip !== 'season' && season !== '' && r.season !== season) return false;
     if (skip !== 'playerCount' && playerCount !== '' && r.players.length !== playerCount) return false;
-    if (minLevel != null && r.players.some(p => p.level < minLevel)) return false;
-    if (maxLevel != null && r.players.some(p => p.level > maxLevel)) return false;
+    if (skip !== 'level' && minLevel != null && r.players.some(p => p.level < minLevel)) return false;
+    if (skip !== 'level' && maxLevel != null && r.players.some(p => p.level > maxLevel)) return false;
     if (q && !r.players.some(p =>
       p.name.toLowerCase().includes(q) ||
       p.weapons.some(w => w.toLowerCase().includes(q)) ||
