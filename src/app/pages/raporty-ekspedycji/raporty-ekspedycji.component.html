@@ -67,6 +67,14 @@
             }
           </select>
         </label>
+        <div class="filter-field">
+          <span>Poziom graczy</span>
+          <div class="level-range">
+            <input type="number" min="1" placeholder="od" aria-label="Minimalny poziom graczy" [ngModel]="minLevel()" (ngModelChange)="setFilter(minLevel, $event ?? null)" />
+            <span class="level-range-sep">–</span>
+            <input type="number" min="1" placeholder="do" aria-label="Maksymalny poziom graczy" [ngModel]="maxLevel()" (ngModelChange)="setFilter(maxLevel, $event ?? null)" />
+          </div>
+        </div>
       </div>
       <div class="filters-row">
         <label class="filter-field">

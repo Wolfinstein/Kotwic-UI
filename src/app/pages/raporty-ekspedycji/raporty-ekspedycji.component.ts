@@ -55,6 +55,9 @@ export class RaportyEkspedycjiComponent implements OnInit {
   search = signal('');
   season = signal<number | ''>('');
   playerCount = signal<number | ''>('');
+  /** Level range every player in the team must fit in; null = no bound. */
+  minLevel = signal<number | null>(null);
+  maxLevel = signal<number | null>(null);
 
   sortDesc = signal(true);
   page = signal(0);
@@ -155,6 +158,8 @@ export class RaportyEkspedycjiComponent implements OnInit {
     const result = this.result();
     const season = this.season();
     const playerCount = this.playerCount();
+    const minLevel = this.minLevel();
+    const maxLevel = this.maxLevel();
     const q = this.search().trim().toLowerCase();
 
     if (skip !== 'location' && location && r.location !== location) return false;
@@ -165,6 +170,8 @@ export class RaportyEkspedycjiComponent implements OnInit {
     if (skip !== 'result' && result && (result === 'W') !== r.won) return false;
     if (skip !== 'season' && season !== '' && r.season !== season) return false;
     if (skip !== 'playerCount' && playerCount !== '' && r.players.length !== playerCount) return false;
+    if (minLevel != null && r.players.some(p => p.level < minLevel)) return false;
+    if (maxLevel != null && r.players.some(p => p.level > maxLevel)) return false;
     if (q && !r.players.some(p =>
       p.name.toLowerCase().includes(q) ||
       p.weapons.some(w => w.toLowerCase().includes(q)) ||
@@ -217,7 +224,7 @@ export class RaportyEkspedycjiComponent implements OnInit {
 
   hasActiveFilters = computed(() =>
     !!(this.location() || this.event() || this.boss() || this.stars() !== '' || this.difficulty() || this.result() || this.search() ||
-      this.season() !== '' || this.playerCount() !== ''));
+      this.season() !== '' || this.playerCount() !== '' || this.minLevel() != null || this.maxLevel() != null));
 
   ngOnInit(): void {
     loadExpeditionReports()
@@ -257,6 +264,8 @@ export class RaportyEkspedycjiComponent implements OnInit {
     this.search.set('');
     this.season.set('');
     this.playerCount.set('');
+    this.minLevel.set(null);
+    this.maxLevel.set(null);
     this.page.set(0);
   }
 
