@@ -166,7 +166,9 @@ export class RaportyEkspedycjiComponent implements OnInit {
     if (skip !== 'season' && season !== '' && r.season !== season) return false;
     if (skip !== 'playerCount' && playerCount !== '' && r.players.length !== playerCount) return false;
     if (q && !r.players.some(p =>
-      p.name.toLowerCase().includes(q) || p.weapons.some(w => w.toLowerCase().includes(q)))) return false;
+      p.name.toLowerCase().includes(q) ||
+      p.weapons.some(w => w.toLowerCase().includes(q)) ||
+      p.arcanes.some(a => a.toLowerCase().includes(q)))) return false;
     return true;
   }
 
