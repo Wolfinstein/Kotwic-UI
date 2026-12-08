@@ -61,9 +61,9 @@ export const routes: Routes = [
       import('./pages/dziennik-ekspedycji/dziennik-ekspedycji.component').then(m => m.DziennikEkspedycjiComponent)
   },
   {
+    // The mob view now lives as a tab inside Moby i exp.
     path: 'macierz-mobow',
-    loadComponent: () =>
-      import('./pages/macierz-mobow/macierz-mobow.component').then(m => m.MacierzMobowComponent)
+    redirectTo: '/moby'
   },
   { path: '**', redirectTo: 'home' }
 ];

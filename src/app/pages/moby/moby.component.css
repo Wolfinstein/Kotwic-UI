@@ -4,6 +4,47 @@
   overflow: auto;
 }
 
+.moby-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 20px auto 0;
+  padding: 5px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-muted);
+  border-radius: 999px;
+}
+
+.moby-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: color-mix(in srgb, var(--color-text) 75%, transparent);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.moby-tab:hover { color: var(--color-text); }
+
+.moby-tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.moby-tab.active {
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+
 .moby-view {
   max-width: 900px;
   margin: 0 auto;

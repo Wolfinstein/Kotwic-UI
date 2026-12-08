@@ -1,10 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ACT_MOBS, STAR_MOBS, ActMob, StarMob, MobStats, StatRange } from '../../data/mobsData';
 import { scaledRangeForStar, formatMobRange } from '../../data/mobStatUtils';
+import { MacierzMobowComponent } from '../macierz-mobow/macierz-mobow.component';
 
 interface StatDef {
   key: keyof MobStats;
@@ -23,6 +25,9 @@ const STAT_DEFS: StatDef[] = [
 const MAX_STARS = 12;
 
 type MapMode = 'M1' | 'M2';
+
+/** Page tabs; the mob view is the default, the calculator is kept in the URL as ?widok=kalkulator. */
+type MobyTab = 'moby' | 'kalkulator';
 
 interface ActTableRow {
   act: number;
@@ -103,11 +108,26 @@ interface CalcResult {
 @Component({
   selector: 'app-moby',
   standalone: true,
-  imports: [CommonModule, FormsModule, SelectModule, InputNumberModule],
+  imports: [CommonModule, FormsModule, SelectModule, InputNumberModule, MacierzMobowComponent],
   templateUrl: './moby.component.html',
   styleUrl: './moby.component.css'
 })
 export class MobyComponent {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  tab: MobyTab = this.route.snapshot.queryParamMap.get('widok') === 'kalkulator' ? 'kalkulator' : 'moby';
+
+  setTab(tab: MobyTab): void {
+    if (this.tab === tab) return;
+    this.tab = tab;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { widok: tab === 'kalkulator' ? 'kalkulator' : null },
+      replaceUrl: true,
+    });
+  }
+
   readonly statDefs = STAT_DEFS;
 
   readonly mapOptions = [

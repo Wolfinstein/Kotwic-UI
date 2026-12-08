@@ -1,3 +1,17 @@
+<div class="moby-tabs" role="tablist" aria-label="Widok">
+  <button type="button" role="tab" class="moby-tab" [class.active]="tab === 'moby'"
+          [attr.aria-selected]="tab === 'moby'" (click)="setTab('moby')">
+    <i class="pi pi-users"></i> Moby
+  </button>
+  <button type="button" role="tab" class="moby-tab" [class.active]="tab === 'kalkulator'"
+          [attr.aria-selected]="tab === 'kalkulator'" (click)="setTab('kalkulator')">
+    <i class="pi pi-calculator"></i> Kalkulator exp
+  </button>
+</div>
+
+@if (tab === 'moby') {
+  <app-macierz-mobow />
+} @else {
 <div class="moby-view">
   <section class="feature-section">
     <header class="exp-header">
@@ -182,3 +196,4 @@
     }
   </section>
 </div>
+}

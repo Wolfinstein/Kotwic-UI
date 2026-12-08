@@ -1,7 +1,5 @@
 :host {
   display: block;
-  height: 100%;
-  overflow: auto;
   --radius-lg: 18px;
   --radius-md: 12px;
   --glass: color-mix(in srgb, var(--bg-panel) 78%, transparent);
@@ -17,35 +15,17 @@
 .page {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 28px 24px 40px;
-}
-
-/* ── page header ── */
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 32px;
-  margin-bottom: 22px;
+  padding: 18px 24px 40px;
 }
 
 .eyebrow {
   display: block;
-  margin-bottom: 4px;
+  margin: 0 0 16px;
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--section-icon);
-}
-
-.page-head h1 {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
 }
 
 .state {
