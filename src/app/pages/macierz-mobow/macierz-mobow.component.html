@@ -67,77 +67,71 @@
               </div>
             </div>
 
-            <!-- The hidden ghost of three full acts shares a grid cell with the real acts,
-                 so the panel (and the list beside it) is always as tall as a three-act mob. -->
-            <div class="acts-frame">
-              <div class="acts ghost" aria-hidden="true">
-                @for (g of [1, 2, 3]; track g) {
-                  <section class="act">
-                    <header class="act-head"><span class="act-name">Akt</span><span class="act-n">0</span></header>
-                    <div class="mm-head"><span></span><span class="cap">Min</span><span class="cap">Max</span></div>
-                    @for (s of stats; track s.key) {
-                      <div class="mm-row"><span class="stat-label">{{ s.label }}</span><span class="num">0</span><span class="num">0</span></div>
-                    }
-                    <div class="mm-row total"><span class="stat-label">Suma</span><span class="num">0</span><span class="num">0</span></div>
-                    <div class="extra">
-                      @for (s of extraStats; track s.key) {
-                        <div class="mm-row"><span class="stat-label">{{ s.label }}</span><span class="num">0</span><span class="num">0</span></div>
-                      }
-                    </div>
-                  </section>
-                }
-              </div>
-              <div class="acts">
-                @for (t of tiles(); track t.act) {
-                  <section class="act" [class.thin]="t.thin" [class.empty]="!t.row?.samples">
-                    <header class="act-head">
-                      <span class="act-name">Akt {{ t.act }}</span>
-                      <span class="act-n">{{ t.row?.samples ?? 0 }} walk</span>
-                    </header>
-                    @if (t.row?.missingInData) {
-                      <span class="flag warn" title="Tego aktu nie ma w danych Moby i exp">brak w danych</span>
-                    } @else if (t.thin) {
-                      <span class="flag" title="Mniej niż {{ minReliable }} walk — zakres niepewny">mało walk</span>
-                    }
-
-                    @if (t.row?.samples) {
-                      <div class="mm-head" aria-hidden="true">
-                        <span></span>
-                        <span class="cap min">Min</span>
-                        <span class="cap max">Max</span>
-                      </div>
-                      @for (s of stats; track s.key) {
-                        @let r = t.row!.seen[s.key];
-                        <div class="mm-row">
-                          <span class="stat-label">{{ s.label }}</span>
-                          <span class="num min">{{ r?.min ?? '—' }}</span>
-                          <span class="num max">{{ r?.max ?? '—' }}</span>
-                        </div>
-                      }
-                      @if (sum(t.row); as total) {
-                        <div class="mm-row total">
-                          <span class="stat-label" title="Zwinność + spostrzegawczość">Suma</span>
-                          <span class="num min">{{ total.min }}</span>
-                          <span class="num max">{{ total.max }}</span>
-                        </div>
-                      }
-                      <div class="extra">
-                        @for (s of extraStats; track s.key) {
-                          @let r = t.row!.seen[s.key];
-                          <div class="mm-row">
-                            <span class="stat-label">{{ s.label }}</span>
-                            <span class="num min">{{ num(r?.min) }}</span>
-                            <span class="num max">{{ num(r?.max) }}</span>
-                          </div>
-                        }
-                      </div>
-                    } @else {
-                      <p class="act-empty">Brak walk w tym akcie</p>
-                    }
-                  </section>
-                }
-              </div>
+            <div class="act-switch" role="tablist" aria-label="Akt">
+              @for (n of [1, 2, 3]; track n) {
+                @let ti = tileFor(n);
+                <button type="button" role="tab" class="act-btn"
+                        [class.active]="activeTile()?.act === n"
+                        [class.warn]="ti?.row?.missingInData"
+                        [disabled]="!ti"
+                        [attr.aria-selected]="activeTile()?.act === n"
+                        (click)="pickAct(n)">
+                  Akt {{ n }}
+                  @if (ti) {
+                    <span class="act-btn-n">{{ ti.row?.samples ?? 0 }}</span>
+                  }
+                </button>
+              }
             </div>
+
+            @if (activeTile(); as t) {
+              <section class="act" [class.thin]="t.thin" [class.empty]="!t.row?.samples">
+                <header class="act-head">
+                  <span class="act-name">Akt {{ t.act }}</span>
+                  <span class="act-n">{{ t.row?.samples ?? 0 }} walk</span>
+                </header>
+                @if (t.row?.missingInData) {
+                  <span class="flag warn" title="Tego aktu nie ma w danych Moby i exp">brak w danych</span>
+                } @else if (t.thin) {
+                  <span class="flag" title="Mniej niż {{ minReliable }} walk — zakres niepewny">mało walk</span>
+                }
+
+                @if (t.row?.samples) {
+                  <div class="mm-head" aria-hidden="true">
+                    <span></span>
+                    <span class="cap min">Min</span>
+                    <span class="cap max">Max</span>
+                  </div>
+                  @for (s of stats; track s.key) {
+                    @let r = t.row!.seen[s.key];
+                    <div class="mm-row">
+                      <span class="stat-label">{{ s.label }}</span>
+                      <span class="num min">{{ r?.min ?? '—' }}</span>
+                      <span class="num max">{{ r?.max ?? '—' }}</span>
+                    </div>
+                  }
+                  @if (sum(t.row); as total) {
+                    <div class="mm-row total">
+                      <span class="stat-label" title="Zwinność + spostrzegawczość">Suma</span>
+                      <span class="num min">{{ total.min }}</span>
+                      <span class="num max">{{ total.max }}</span>
+                    </div>
+                  }
+                  <div class="extra">
+                    @for (s of extraStats; track s.key) {
+                      @let r = t.row!.seen[s.key];
+                      <div class="mm-row">
+                        <span class="stat-label">{{ s.label }}</span>
+                        <span class="num min">{{ num(r?.min) }}</span>
+                        <span class="num max">{{ num(r?.max) }}</span>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="act-empty">Brak walk w tym akcie</p>
+                }
+              </section>
+            }
           </article>
         }
       } @else {

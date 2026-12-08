@@ -91,6 +91,30 @@ export class MacierzMobowComponent implements OnInit {
       .filter(t => t.row);
   });
 
+  /** Act picked in the switcher; null means "the default for this mob". */
+  actChoice = signal<number | null>(null);
+
+  /** The act card on screen: the picked act, else the first act with fights, else the first act. */
+  activeTile = computed<ActTile | null>(() => {
+    const tiles = this.tiles();
+    return tiles.find(t => t.act === this.actChoice())
+      ?? tiles.find(t => t.row?.samples)
+      ?? tiles[0]
+      ?? null;
+  });
+
+  hasAct(act: number): boolean {
+    return this.tiles().some(t => t.act === act);
+  }
+
+  tileFor(act: number): ActTile | undefined {
+    return this.tiles().find(t => t.act === act);
+  }
+
+  pickAct(act: number): void {
+    this.actChoice.set(act);
+  }
+
   ngOnInit(): void {
     loadExpeditionReports()
       .then(list => this.matrices.set(buildMobMatrices(list)))
@@ -100,7 +124,10 @@ export class MacierzMobowComponent implements OnInit {
 
   select(name: string): void {
     if (this.map() === 'M2') this.selectedStarName.set(name);
-    else this.selectedName.set(name);
+    else {
+      this.selectedName.set(name);
+      this.actChoice.set(null);
+    }
   }
 
   setMap(map: MapKey): void {
