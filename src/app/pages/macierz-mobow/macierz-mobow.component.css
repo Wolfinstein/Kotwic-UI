@@ -247,3 +247,9 @@ tr.extra-row td {
   color: var(--label-color) !important;
   font-size: var(--fs-xs);
 }
+
+.skipped {
+  margin-left: 4px;
+  opacity: 0.75;
+  cursor: help;
+}

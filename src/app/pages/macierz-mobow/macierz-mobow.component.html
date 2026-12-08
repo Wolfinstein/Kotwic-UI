@@ -4,9 +4,8 @@
       <h1>Macierz mobów — Mapa 1</h1>
       <p>
         Zwinność i spostrzegawczość z naszych danych (Moby i exp) zestawione z wartościami z raportów z ekspedycji.
-        Raporty nie podają aktu, więc każda walka jest przypisywana do aktu na podstawie życia, obrony i odporności
-        moba (statystyk, których tu nie sprawdzamy). Walki, które nie pasują do żadnego naszego aktu, trafiają do
-        wiersza <strong>Poza aktami</strong> — zwykle oznacza to brakujący akt albo błąd w życiu/obronie/odporności.
+        Akt walki wynika z poziomów graczy: akt 2 od 50 poziomu, akt 3 od 65 (sezony 1–13) lub od 80 (od sezonu 14).
+        Walki drużyn mieszających akty są pominięte, bo statystyki moba są wtedy mieszanką aktów.
       </p>
     </div>
 
@@ -43,7 +42,12 @@
           <header class="mob-head">
             <span class="chip" [attr.data-status]="mob.worst" [title]="mob.worst ? statusLabels[mob.worst] : ''"></span>
             <h2>{{ mob.name }}</h2>
-            <span class="count">{{ mob.totalSamples }} walk</span>
+            <span class="count">
+              {{ mob.totalSamples }} walk
+              @if (mob.skippedMixed) {
+                <span class="skipped" title="Drużyna miała graczy z różnych aktów — te walki są pominięte">· {{ mob.skippedMixed }} pominiętych</span>
+              }
+            </span>
           </header>
           @if (notes[mob.name]) {
             <p class="note">{{ notes[mob.name] }}</p>
@@ -66,7 +70,7 @@
             </thead>
             <tbody>
               @for (row of mob.rows; track row.act + row.enemy) {
-                <tr [class.unassigned]="row.act === 0">
+                <tr [class.unassigned]="!row.cells.zwinnosc.ours">
                   <td class="act">
                     {{ actLabel(row.act) }}
                     @if (row.enemy !== mob.name) { <span class="enemy">{{ row.enemy }}</span> }

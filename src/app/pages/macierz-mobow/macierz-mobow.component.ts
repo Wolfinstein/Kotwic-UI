@@ -68,7 +68,7 @@ export class MacierzMobowComponent implements OnInit {
   }
 
   actLabel(act: number): string {
-    return act ? `Akt ${act}` : 'Poza aktami';
+    return `Akt ${act}`;
   }
 
   cellTitle(c: MatrixCell): string {

@@ -1,12 +1,10 @@
 // "Macierz mobów": compares our Mapa 1 (ACT_MOBS) zwinność / spostrzegawczość ranges against
 // what the real game showed in expedition reports.
 //
-// Reports don't say which act a fight was in, so each sighting is assigned to an act using only
-// the stats we are NOT testing (życie, obrona, odporność): in the game every stat of a mob rolls
-// from one shared position between that act's min and max, so the right act is the one whose
-// ranges contain all three values at a consistent position. Sightings that fit no act at all are
-// kept apart as "unassigned" — usually a sign of an act we have no data for.
-import { ACT_MOBS, STAR_MOBS, ActMob, MobStats, StatRange } from '../data/mobsData';
+// The act a fight was in follows from the party's player levels and the season (see
+// actLevelThresholds). Parties mixing players from different acts get a blend of the acts' stats,
+// so their fights are left out entirely.
+import { ACT_MOBS, STAR_MOBS, StatRange } from '../data/mobsData';
 import { ExpeditionReport, ReportEnemy, normalizeReportBoss } from '../data/expedition-reports';
 
 export type MatrixStatKey = 'zwinnosc' | 'spostrzegawczosc';
@@ -36,13 +34,13 @@ export interface MatrixCell {
 }
 
 export interface MatrixRow {
-  /** 1-3, or 0 for sightings that fit no act. */
+  /** 1-3, from the party's player levels. */
   act: number;
   /** Enemy name as shown in reports — differs from the mob name only for aliased enemies (e.g. "!!XR12-yV" = Robot). */
   enemy: string;
   samples: number;
   cells: Record<MatrixStatKey, MatrixCell>;
-  /** Observed życie / obrona / odporność — only filled for unassigned (act 0) rows, to show what the missing act looks like. */
+  /** Observed życie / obrona / odporność — only filled for acts we have no data for, to show what the missing act looks like. */
   extra?: { zycie: StatRange; obrona: StatRange; odpornosc: StatRange };
 }
 
@@ -50,6 +48,8 @@ export interface MobMatrix {
   name: string;
   rows: MatrixRow[];
   totalSamples: number;
+  /** Fights left out because the party mixed players from different acts (see isMixedActParty). */
+  skippedMixed: number;
   worst: CellStatus | null;
 }
 
@@ -68,61 +68,36 @@ const ENEMY_TO_MOB: Record<string, string> = {
   '!!XR12-yV': 'Robot',
 };
 
+/**
+ * Player levels at which a new act starts, per season: act 2 from level 50; act 3 from level 65
+ * in seasons 1-13 and from level 80 since season 14. A party with players on both sides of a
+ * threshold fights a blend of the two acts' stats, so its fights say nothing definite about either.
+ */
+export function actLevelThresholds(season: number): number[] {
+  return [50, season >= 14 ? 80 : 65];
+}
+
+export function isMixedActParty(levels: number[], season: number): boolean {
+  return actLevelThresholds(season).some(t => levels.some(l => l < t) && levels.some(l => l >= t));
+}
+
+/** Act (1-3) of a party whose players are all in the same act; check isMixedActParty first. */
+export function actForParty(levels: number[], season: number): number {
+  return 1 + actLevelThresholds(season).filter(t => levels[0] >= t).length;
+}
+
 export function mobNameForEnemy(enemy: string): string {
   return ENEMY_TO_MOB[enemy] ?? enemy;
 }
 
 interface Sighting {
+  act: number;
   enemy: string;
   hp: number;
   agility: number;
   perception: number;
   defence: number;
   resistance: number;
-}
-
-const CLASSIFY_KEYS: { mob: keyof MobStats; s: keyof Sighting; tol: (r: StatRange) => number }[] = [
-  { mob: 'zycie', s: 'hp', tol: r => Math.max(2, r.max * 0.003) },
-  { mob: 'obrona', s: 'defence', tol: () => 1 },
-  { mob: 'odpornosc', s: 'resistance', tol: () => 1 },
-];
-
-/**
- * Picks the act (1-based) whose życie/obrona/odporność ranges fit the sighting best, or 0 if none
- * fits. Neighbouring acts often overlap on those three stats; when more than one act fits, an act
- * where zwinność and spostrzegawczość also fit wins — a fight that is consistent with one of our
- * acts isn't a discrepancy just because it also resembles another. Zwinność/spostrzegawczość only
- * break such ties, so a fight that fits no act on all five stats is still reported.
- */
-export function classifyAct(mob: ActMob, s: Sighting): number {
-  const fits = fittingActs(mob, s);
-  if (!fits.length) return 0;
-  const inRange = (r: StatRange | null, v: number) => !r || (v >= r.min && v <= r.max);
-  const full = fits.filter(f => {
-    const stats = mob.acts[f.act - 1]!;
-    return inRange(stats.zwinnosc, s.agility) && inRange(stats.spostrzegawczosc, s.perception);
-  });
-  const pool = full.length ? full : fits;
-  return pool.reduce((a, b) => (b.spread < a.spread ? b : a)).act;
-}
-
-function fittingActs(mob: ActMob, s: Sighting): { act: number; spread: number }[] {
-  const out: { act: number; spread: number }[] = [];
-  mob.acts.forEach((stats, i) => {
-    if (!stats) return;
-    const positions: number[] = [];
-    for (const k of CLASSIFY_KEYS) {
-      const r = stats[k.mob];
-      if (!r) continue;
-      const v = s[k.s] as number;
-      const tol = k.tol(r);
-      if (v < r.min - tol || v > r.max + tol) return;
-      if (r.max > r.min) positions.push(Math.min(1, Math.max(0, (v - r.min) / (r.max - r.min))));
-    }
-    const spread = positions.length ? Math.max(...positions) - Math.min(...positions) : 0;
-    out.push({ act: i + 1, spread });
-  });
-  return out;
 }
 
 function range(values: number[]): StatRange {
@@ -144,12 +119,20 @@ const STATUS_RANK: Record<CellStatus, number> = { match: 0, noData: 1, inside: 2
 
 export function buildMobMatrices(reports: ExpeditionReport[]): MobMatrix[] {
   const byMob = new Map<string, Sighting[]>();
+  const skipped = new Map<string, number>();
   for (const r of reports) {
+    const levels = r.players.map(p => p.level);
+    const mixed = isMixedActParty(levels, r.season);
+    const act = mixed ? 0 : actForParty(levels, r.season);
     for (const e of r.enemies) {
       const mob = mobNameForEnemy(e.name);
       if (!ACT_MOBS.some(m => m.name === mob)) continue;
+      if (mixed) {
+        skipped.set(mob, (skipped.get(mob) ?? 0) + 1);
+        continue;
+      }
       const list = byMob.get(mob) ?? [];
-      list.push({ enemy: e.name, hp: e.hpMax, agility: e.agility, perception: e.perception, defence: e.defence, resistance: e.resistance });
+      list.push({ act, enemy: e.name, hp: e.hpMax, agility: e.agility, perception: e.perception, defence: e.defence, resistance: e.resistance });
       byMob.set(mob, list);
     }
   }
@@ -160,10 +143,10 @@ export function buildMobMatrices(reports: ExpeditionReport[]): MobMatrix[] {
     if (!enemies.length) enemies.push(mob.name);
 
     const rows: MatrixRow[] = [];
-    for (const act of [1, 2, 3, 0]) {
-      const ours = act ? mob.acts[act - 1] : null;
+    for (const act of [1, 2, 3]) {
+      const ours = mob.acts[act - 1];
       for (const enemy of enemies) {
-        const list = sightings.filter(s => s.enemy === enemy && classifyAct(mob, s) === act);
+        const list = sightings.filter(s => s.enemy === enemy && s.act === act);
         if (!ours && !list.length) continue;
         rows.push({
           act,
@@ -173,7 +156,7 @@ export function buildMobMatrices(reports: ExpeditionReport[]): MobMatrix[] {
             zwinnosc: cellFor(ours?.zwinnosc ?? null, list.map(s => s.agility)),
             spostrzegawczosc: cellFor(ours?.spostrzegawczosc ?? null, list.map(s => s.perception)),
           },
-          extra: act === 0 && list.length ? {
+          extra: !ours && list.length ? {
             zycie: range(list.map(s => s.hp)),
             obrona: range(list.map(s => s.defence)),
             odpornosc: range(list.map(s => s.resistance)),
@@ -189,7 +172,7 @@ export function buildMobMatrices(reports: ExpeditionReport[]): MobMatrix[] {
         if (worst === null || STATUS_RANK[st] > STATUS_RANK[worst]) worst = st;
       }
     }
-    return { name: mob.name, rows, totalSamples: sightings.length, worst };
+    return { name: mob.name, rows, totalSamples: sightings.length, skippedMixed: skipped.get(mob.name) ?? 0, worst };
   });
 }
 
