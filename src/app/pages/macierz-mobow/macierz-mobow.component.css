@@ -18,14 +18,38 @@
   padding: 18px 24px 40px;
 }
 
-.eyebrow {
-  display: block;
+/* ── map switch ── */
+.map-switch {
+  display: inline-flex;
+  gap: 4px;
   margin: 0 0 16px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  padding: 4px;
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+}
+
+.map-btn {
+  padding: 6px 16px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--soft);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.map-btn:hover { color: var(--color-text); }
+.map-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.map-btn.active {
   color: var(--section-icon);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
 }
 
 .state {
@@ -53,7 +77,7 @@
 /* ── layout ── */
 .layout {
   display: grid;
-  grid-template-columns: 320px minmax(0, 760px);
+  grid-template-columns: 270px minmax(0, 660px);
   justify-content: center;
   gap: 24px;
   align-items: start;
@@ -118,6 +142,9 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
+/* Mapa 2 pictures are portrait (300×423): keep the head in the square thumbnail. */
+.pick-img.tall { object-position: center 15%; }
+
 .pick.active .pick-img { box-shadow: 0 0 0 2px var(--color-accent), 0 4px 14px var(--glow); }
 
 .pick-text {
@@ -141,7 +168,7 @@
 
 /* ── detail ── */
 .detail {
-  padding: 24px;
+  padding: 20px;
   background: var(--glass);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
@@ -158,15 +185,21 @@
 .hero {
   display: flex;
   align-items: center;
-  gap: 28px;
-  margin-bottom: 26px;
+  gap: 22px;
+  margin-bottom: 20px;
 }
 
 .portrait {
   position: relative;
   flex: none;
-  width: 220px;
-  height: 220px;
+  width: 170px;
+  height: 170px;
+}
+
+/* Mapa 2 pictures are 300×423, so their frame keeps that shape instead of cropping. */
+.portrait.tall {
+  width: 121px;
+  height: 170px;
 }
 
 /* Soft colour halo taken from the portrait itself. */
@@ -192,7 +225,7 @@
 
 .hero-text h2 {
   margin: 0 0 14px;
-  font-size: 38px;
+  font-size: 32px;
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.05;
@@ -248,7 +281,7 @@
 
 .act {
   position: relative;
-  padding: 16px 18px 18px;
+  padding: 14px 16px 16px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-text) 4%, transparent), transparent);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
@@ -297,7 +330,7 @@
 .mm-head,
 .mm-row {
   display: grid;
-  grid-template-columns: minmax(130px, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(130px, 1fr) minmax(0, 170px) minmax(0, 170px);
   align-items: center;
   column-gap: 10px;
 }
@@ -326,8 +359,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
-  font-size: 22px;
+  height: 34px;
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -358,10 +391,6 @@
   color: var(--color-text);
 }
 
-.mm-row.total .num {
-  height: 46px;
-  font-size: 26px;
-}
 
 .act-empty {
   margin: 12px 0 0;
@@ -384,10 +413,61 @@
   .pick-sub { display: none; }
   .hero { flex-direction: column; align-items: flex-start; gap: 18px; }
   .portrait { width: 160px; height: 160px; }
+  .portrait.tall { width: 114px; height: 160px; }
   .hero-text h2 { font-size: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .detail, .spinner { animation: none; }
   .pick { transition: none; }
+}
+
+/* ── stats under the sum ── */
+.extra {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px solid color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+
+.extra .num { font-size: 17px; height: 30px; }
+
+.star-wrap { overflow-x: auto; }
+
+.star-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.star-table th {
+  padding: 0 10px 6px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.star-table td {
+  padding: 9px 10px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+
+.star-table td:first-child { border-radius: 10px 0 0 10px; }
+.star-table td:last-child { border-radius: 0 10px 10px 0; }
+.star-table tbody tr:hover td { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+
+.star-table .star-col { width: 44px; color: var(--section-icon); font-weight: 800; }
+
+.star-table td.sum-col {
+  font-weight: 800;
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
 }

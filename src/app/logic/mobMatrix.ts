@@ -7,11 +7,18 @@
 import { ACT_MOBS, StatRange } from '../data/mobsData';
 import { ExpeditionReport } from '../data/expedition-reports';
 
-export type MatrixStatKey = 'zwinnosc' | 'spostrzegawczosc';
+export type MatrixStatKey = 'zwinnosc' | 'spostrzegawczosc' | 'obrona' | 'odpornosc' | 'zycie';
 
 export const MATRIX_STATS: { key: MatrixStatKey; label: string }[] = [
   { key: 'zwinnosc', label: 'Zwinność' },
   { key: 'spostrzegawczosc', label: 'Spostrzegawczość' },
+];
+
+/** Stats shown under the zwinność + spostrzegawczość sum. Szczęście is left out: it is always 0. */
+export const MATRIX_EXTRA_STATS: { key: MatrixStatKey; label: string }[] = [
+  { key: 'obrona', label: 'Obrona' },
+  { key: 'odpornosc', label: 'Odporność' },
+  { key: 'zycie', label: 'Życie' },
 ];
 
 /** Below this many same-act fights a report range is too thin to trust (and isn't copied into mobsData). */
@@ -69,6 +76,9 @@ interface Sighting {
   enemy: string;
   agility: number;
   perception: number;
+  defence: number;
+  resistance: number;
+  hp: number;
 }
 
 function range(values: number[]): StatRange {
@@ -90,7 +100,10 @@ export function buildMobMatrices(reports: ExpeditionReport[]): MobMatrix[] {
         continue;
       }
       const list = byMob.get(mob) ?? [];
-      list.push({ act, enemy: e.name, agility: e.agility, perception: e.perception });
+      list.push({
+        act, enemy: e.name, agility: e.agility, perception: e.perception,
+        defence: e.defence, resistance: e.resistance, hp: e.hpMax,
+      });
       byMob.set(mob, list);
     }
   }
@@ -113,6 +126,9 @@ export function buildMobMatrices(reports: ExpeditionReport[]): MobMatrix[] {
           seen: {
             zwinnosc: list.length ? range(list.map(s => s.agility)) : null,
             spostrzegawczosc: list.length ? range(list.map(s => s.perception)) : null,
+            obrona: list.length ? range(list.map(s => s.defence)) : null,
+            odpornosc: list.length ? range(list.map(s => s.resistance)) : null,
+            zycie: list.length ? range(list.map(s => s.hp)) : null,
           },
           missingInData: !inData,
         });

@@ -4,23 +4,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { ACT_MOBS, STAR_MOBS, ActMob, StarMob, MobStats, StatRange } from '../../data/mobsData';
-import { scaledRangeForStar, formatMobRange } from '../../data/mobStatUtils';
+import { ACT_MOBS, STAR_MOBS, ActMob, StarMob, StatRange } from '../../data/mobsData';
+import { scaledRangeForStar } from '../../data/mobStatUtils';
 import { MacierzMobowComponent } from '../macierz-mobow/macierz-mobow.component';
-
-interface StatDef {
-  key: keyof MobStats;
-  label: string;
-}
-
-const STAT_DEFS: StatDef[] = [
-  { key: 'zwinnosc', label: 'Zwinność' },
-  { key: 'spostrzegawczosc', label: 'Spostrzegawczość' },
-  { key: 'szczescie', label: 'Szczęście' },
-  { key: 'obrona', label: 'Obrona' },
-  { key: 'odpornosc', label: 'Odporność' },
-  { key: 'zycie', label: 'Życie' },
-];
 
 const MAX_STARS = 12;
 
@@ -28,25 +14,6 @@ type MapMode = 'M1' | 'M2';
 
 /** Page tabs; the mob view is the default, the calculator is kept in the URL as ?widok=kalkulator. */
 type MobyTab = 'moby' | 'kalkulator';
-
-interface ActTableRow {
-  act: number;
-  actLabel: string;
-  values: (StatRange | null)[];
-  sum: StatRange | null;
-}
-
-interface StarTableRow {
-  star: number;
-  values: (StatRange | null)[];
-  sum: StatRange | null;
-}
-
-/** Zwinność + Spostrzegawczość, added/subtracted range-wise. Null if either side is missing. */
-function sumRange(a: StatRange | null, b: StatRange | null): StatRange | null {
-  if (!a || !b) return null;
-  return { min: a.min + b.min, max: a.max + b.max };
-}
 
 // M2 (Druga Mapa) per-mob bonus, split by "duo" (exactly 2 players) vs "duo+" (more than 2).
 // M1 mobs don't have this data yet — stubbed to 0 per the user's instruction.
@@ -128,8 +95,6 @@ export class MobyComponent {
     });
   }
 
-  readonly statDefs = STAT_DEFS;
-
   readonly mapOptions = [
     { label: 'M1 — Akt 1-3', value: 'M1' },
     { label: 'M2 — Gwiazdki', value: 'M2' },
@@ -142,7 +107,7 @@ export class MobyComponent {
   selectedActMobName: string | null = null;
   selectedStarMobName: string | null = null;
 
-  // The record picked from the currently displayed table, used in the formula below.
+  // The act (M1) or star level (M2) whose życie feeds the formula below.
   selectedAct: number | null = null;
   selectedStar: number | null = null;
 
@@ -156,14 +121,6 @@ export class MobyComponent {
   onMobChange(): void {
     this.selectedAct = null;
     this.selectedStar = null;
-  }
-
-  selectActRow(act: number): void {
-    this.selectedAct = act;
-  }
-
-  selectStarRow(star: number): void {
-    this.selectedStar = star;
   }
 
   // ── Expedition parameters ──
@@ -191,41 +148,14 @@ export class MobyComponent {
     return STAR_MOBS.find(m => m.name === this.selectedStarMobName) ?? null;
   }
 
-  formatRange(r: StatRange | null): string {
-    return formatMobRange(r);
-  }
-
-  /** Table rows for the selected act mob — one row per act it actually has data for. */
-  get actTableRows(): ActTableRow[] {
+  /** Acts the selected Mapa 1 mob has data for. */
+  get actOptions(): { label: string; value: number }[] {
     const mob = this.selectedActMob;
     if (!mob) return [];
-    const rows: ActTableRow[] = [];
-    mob.acts.forEach((act, i) => {
-      if (!act) return;
-      rows.push({
-        act: i + 1,
-        actLabel: `Akt ${i + 1}`,
-        values: this.statDefs.map(s => act[s.key]),
-        sum: sumRange(act.zwinnosc, act.spostrzegawczosc),
-      });
-    });
-    return rows;
+    return mob.acts.flatMap((a, i) => a ? [{ label: `Akt ${i + 1}`, value: i + 1 }] : []);
   }
 
-  /** Full 1-12 star table for the selected star mob. */
-  get starTableRows(): StarTableRow[] {
-    const mob = this.selectedStarMob;
-    if (!mob) return [];
-    const rows: StarTableRow[] = [];
-    for (let star = 1; star <= MAX_STARS; star++) {
-      rows.push({
-        star,
-        values: this.statDefs.map(s => scaledRangeForStar(mob, s.key, star)),
-        sum: sumRange(scaledRangeForStar(mob, 'zwinnosc', star), scaledRangeForStar(mob, 'spostrzegawczosc', star)),
-      });
-    }
-    return rows;
-  }
+  readonly starOptions = Array.from({ length: MAX_STARS }, (_, i) => ({ label: `${i + 1}`, value: i + 1 }));
 
   /** Życie range of the currently selected record (act row for M1, star row for M2). */
   get selectedZycie(): StatRange | null {

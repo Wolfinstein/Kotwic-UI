@@ -1,108 +1,190 @@
 <div class="page">
-  <p class="eyebrow">Mapa 1 · zwinność i spostrzegawczość z raportów z ekspedycji</p>
+  <div class="map-switch" role="tablist" aria-label="Mapa">
+    <button type="button" role="tab" class="map-btn" [class.active]="map() === 'M1'"
+            [attr.aria-selected]="map() === 'M1'" (click)="setMap('M1')">Mapa 1</button>
+    <button type="button" role="tab" class="map-btn" [class.active]="map() === 'M2'"
+            [attr.aria-selected]="map() === 'M2'" (click)="setMap('M2')">Mapa 2</button>
+  </div>
 
-  @if (loading()) {
+  @if (map() === 'M1' && loading()) {
     <div class="state"><span class="spinner"></span> Wczytywanie raportów…</div>
-  } @else if (loadError()) {
+  } @else if (map() === 'M1' && loadError()) {
     <div class="state error">{{ loadError() }}</div>
   } @else {
     <div class="layout">
       <nav class="picker" aria-label="Wybierz moba" (keydown)="onPickerKey($event)">
-        @for (mob of matrices(); track mob.name) {
-          <button type="button" class="pick" [attr.data-mob]="mob.name"
-                  [class.active]="selected()?.name === mob.name"
-                  [attr.aria-current]="selected()?.name === mob.name ? 'true' : null"
-                  (click)="select(mob.name)">
-            @if (imageUrl(mob.name); as img) {
-              <img class="pick-img" [src]="img" alt="" />
-            }
-            <span class="pick-text">
-              <span class="pick-name">{{ mob.name }}</span>
-              <span class="pick-sub">{{ actSpan(mob) }}</span>
-            </span>
-          </button>
+        @if (map() === 'M1') {
+          @for (mob of matrices(); track mob.name) {
+            <button type="button" class="pick" [attr.data-mob]="mob.name"
+                    [class.active]="selected()?.name === mob.name"
+                    [attr.aria-current]="selected()?.name === mob.name ? 'true' : null"
+                    (click)="select(mob.name)">
+              @if (imageUrl(mob.name); as img) {
+                <img class="pick-img" [src]="img" alt="" />
+              }
+              <span class="pick-text">
+                <span class="pick-name">{{ mob.name }}</span>
+                <span class="pick-sub">{{ actSpan(mob) }}</span>
+              </span>
+            </button>
+          }
+        } @else {
+          @for (mob of starMobs; track mob.name) {
+            <button type="button" class="pick" [attr.data-mob]="mob.name"
+                    [class.active]="selectedStar()?.name === mob.name"
+                    [attr.aria-current]="selectedStar()?.name === mob.name ? 'true' : null"
+                    (click)="select(mob.name)">
+              <img class="pick-img tall" [src]="starImageUrl(mob.name)" alt="" />
+              <span class="pick-text">
+                <span class="pick-name">{{ mob.name }}</span>
+                <span class="pick-sub">Gwiazdki 1–12</span>
+              </span>
+            </button>
+          }
         }
       </nav>
 
-      @if (selected(); as mob) {
-        <article class="detail">
-          <div class="hero">
-            @if (imageUrl(mob.name); as img) {
-              <div class="portrait" [style.--portrait]="'url(' + img + ')'">
-                <img [src]="img" [alt]="mob.name" />
-              </div>
-            }
-            <div class="hero-text">
-              <h2>{{ mob.name }}</h2>
-              <div class="chips">
-                <span class="chip"><i class="pi pi-bolt"></i> {{ mob.totalSamples }} walk</span>
-                @if (mob.skippedMixed) {
-                  <span class="chip muted" title="Drużyny z graczami z różnych aktów — statystyki moba są wtedy mieszanką aktów">
-                    <i class="pi pi-filter-slash"></i> {{ mob.skippedMixed }} pominiętych
-                  </span>
-                }
-                <span class="chip muted"><i class="pi pi-sitemap"></i> {{ actSpan(mob) }}</span>
+      @if (map() === 'M1') {
+        @if (selected(); as mob) {
+          <article class="detail">
+            <div class="hero">
+              @if (imageUrl(mob.name); as img) {
+                <div class="portrait" [style.--portrait]="'url(' + img + ')'">
+                  <img [src]="img" [alt]="mob.name" />
+                </div>
+              }
+              <div class="hero-text">
+                <h2>{{ mob.name }}</h2>
+                <div class="chips">
+                  <span class="chip"><i class="pi pi-bolt"></i> {{ mob.totalSamples }} walk</span>
+                  @if (mob.skippedMixed) {
+                    <span class="chip muted" title="Drużyny z graczami z różnych aktów — statystyki moba są wtedy mieszanką aktów">
+                      <i class="pi pi-filter-slash"></i> {{ mob.skippedMixed }} pominiętych
+                    </span>
+                  }
+                  <span class="chip muted"><i class="pi pi-sitemap"></i> {{ actSpan(mob) }}</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- The hidden ghost of three full acts shares a grid cell with the real acts,
-               so the panel (and the list beside it) is always as tall as a three-act mob. -->
-          <div class="acts-frame">
-          <div class="acts ghost" aria-hidden="true">
-            @for (g of [1, 2, 3]; track g) {
-              <section class="act">
-                <header class="act-head"><span class="act-name">Akt</span><span class="act-n">0</span></header>
-                <div class="mm-head"><span></span><span class="cap">Min</span><span class="cap">Max</span></div>
-                @for (s of stats; track s.key) {
-                  <div class="mm-row"><span class="stat-label">{{ s.label }}</span><span class="num">0</span><span class="num">0</span></div>
+            <!-- The hidden ghost of three full acts shares a grid cell with the real acts,
+                 so the panel (and the list beside it) is always as tall as a three-act mob. -->
+            <div class="acts-frame">
+              <div class="acts ghost" aria-hidden="true">
+                @for (g of [1, 2, 3]; track g) {
+                  <section class="act">
+                    <header class="act-head"><span class="act-name">Akt</span><span class="act-n">0</span></header>
+                    <div class="mm-head"><span></span><span class="cap">Min</span><span class="cap">Max</span></div>
+                    @for (s of stats; track s.key) {
+                      <div class="mm-row"><span class="stat-label">{{ s.label }}</span><span class="num">0</span><span class="num">0</span></div>
+                    }
+                    <div class="mm-row total"><span class="stat-label">Suma</span><span class="num">0</span><span class="num">0</span></div>
+                    <div class="extra">
+                      @for (s of extraStats; track s.key) {
+                        <div class="mm-row"><span class="stat-label">{{ s.label }}</span><span class="num">0</span><span class="num">0</span></div>
+                      }
+                    </div>
+                  </section>
                 }
-                <div class="mm-row total"><span class="stat-label">Suma</span><span class="num">0</span><span class="num">0</span></div>
-              </section>
-            }
-          </div>
-          <div class="acts">
-            @for (t of tiles(); track t.act) {
-              <section class="act" [class.thin]="t.thin" [class.empty]="!t.row?.samples">
-                <header class="act-head">
-                  <span class="act-name">Akt {{ t.act }}</span>
-                  <span class="act-n">{{ t.row?.samples ?? 0 }} walk</span>
-                </header>
-                @if (t.row?.missingInData) {
-                  <span class="flag warn" title="Tego aktu nie ma w danych Moby i exp">brak w danych</span>
-                } @else if (t.thin) {
-                  <span class="flag" title="Mniej niż {{ minReliable }} walk — zakres niepewny">mało walk</span>
-                }
+              </div>
+              <div class="acts">
+                @for (t of tiles(); track t.act) {
+                  <section class="act" [class.thin]="t.thin" [class.empty]="!t.row?.samples">
+                    <header class="act-head">
+                      <span class="act-name">Akt {{ t.act }}</span>
+                      <span class="act-n">{{ t.row?.samples ?? 0 }} walk</span>
+                    </header>
+                    @if (t.row?.missingInData) {
+                      <span class="flag warn" title="Tego aktu nie ma w danych Moby i exp">brak w danych</span>
+                    } @else if (t.thin) {
+                      <span class="flag" title="Mniej niż {{ minReliable }} walk — zakres niepewny">mało walk</span>
+                    }
 
-                @if (t.row?.samples) {
-                  <div class="mm-head" aria-hidden="true">
-                    <span></span>
-                    <span class="cap min">Min</span>
-                    <span class="cap max">Max</span>
-                  </div>
-                  @for (s of stats; track s.key) {
-                    @let r = t.row!.seen[s.key];
-                    <div class="mm-row">
-                      <span class="stat-label">{{ s.label }}</span>
-                      <span class="num min">{{ r?.min ?? '—' }}</span>
-                      <span class="num max">{{ r?.max ?? '—' }}</span>
-                    </div>
-                  }
-                  @if (sum(t.row); as total) {
-                    <div class="mm-row total">
-                      <span class="stat-label" title="Zwinność + spostrzegawczość">Suma</span>
-                      <span class="num min">{{ total.min }}</span>
-                      <span class="num max">{{ total.max }}</span>
-                    </div>
-                  }
-                } @else {
-                  <p class="act-empty">Brak walk w tym akcie</p>
+                    @if (t.row?.samples) {
+                      <div class="mm-head" aria-hidden="true">
+                        <span></span>
+                        <span class="cap min">Min</span>
+                        <span class="cap max">Max</span>
+                      </div>
+                      @for (s of stats; track s.key) {
+                        @let r = t.row!.seen[s.key];
+                        <div class="mm-row">
+                          <span class="stat-label">{{ s.label }}</span>
+                          <span class="num min">{{ r?.min ?? '—' }}</span>
+                          <span class="num max">{{ r?.max ?? '—' }}</span>
+                        </div>
+                      }
+                      @if (sum(t.row); as total) {
+                        <div class="mm-row total">
+                          <span class="stat-label" title="Zwinność + spostrzegawczość">Suma</span>
+                          <span class="num min">{{ total.min }}</span>
+                          <span class="num max">{{ total.max }}</span>
+                        </div>
+                      }
+                      <div class="extra">
+                        @for (s of extraStats; track s.key) {
+                          @let r = t.row!.seen[s.key];
+                          <div class="mm-row">
+                            <span class="stat-label">{{ s.label }}</span>
+                            <span class="num min">{{ num(r?.min) }}</span>
+                            <span class="num max">{{ num(r?.max) }}</span>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <p class="act-empty">Brak walk w tym akcie</p>
+                    }
+                  </section>
                 }
-              </section>
-            }
-          </div>
-          </div>
-        </article>
+              </div>
+            </div>
+          </article>
+        }
+      } @else {
+        @if (selectedStar(); as mob) {
+          <article class="detail">
+            <div class="hero">
+              <div class="portrait tall" [style.--portrait]="'url(' + starImageUrl(mob.name) + ')'">
+                <img [src]="starImageUrl(mob.name)" [alt]="mob.name" />
+              </div>
+              <div class="hero-text">
+                <h2>{{ mob.name }}</h2>
+                <div class="chips">
+                  <span class="chip muted"><i class="pi pi-star"></i> Gwiazdki 1–12</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="star-wrap">
+              <table class="star-table">
+                <thead>
+                  <tr>
+                    <th class="star-col"><i class="pi pi-star-fill"></i></th>
+                    <th>Zwinność</th>
+                    <th>Spostrz.</th>
+                    <th class="sum-col">Suma</th>
+                    <th>Obrona</th>
+                    <th>Odporność</th>
+                    <th>Życie</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of starRows(); track r.star) {
+                    <tr>
+                      <td class="star-col">{{ r.star }}</td>
+                      <td>{{ fmt(r.zw) }}</td>
+                      <td>{{ fmt(r.sp) }}</td>
+                      <td class="sum-col">{{ fmt(r.sum) }}</td>
+                      <td>{{ fmt(r.obrona) }}</td>
+                      <td>{{ fmt(r.odpornosc) }}</td>
+                      <td>{{ fmt(r.zycie) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </article>
+        }
       }
     </div>
   }

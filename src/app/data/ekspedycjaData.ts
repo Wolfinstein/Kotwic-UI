@@ -20,14 +20,15 @@ const UNDERSCORE_SUFFIX_MOBS = new Set([
   'Agrameon', 'Glaaki', 'Andras', 'Astrate', 'Merihim', 'Bokrug', 'Zepar', 'Malphas', 'Hastur',
 ]);
 
-function mobImageUrl(name: string): string {
+/** Portrait of a Mapa 2 mob on the game's asset server (shared by the simulator and the Moby tab). */
+export function starMobImageUrl(name: string): string {
   const slug = (IMAGE_NAME_OVERRIDES[name] ?? name).toLowerCase();
   const suffix = UNDERSCORE_SUFFIX_MOBS.has(name) ? '_300' : '300';
   return `https://r20.bloodwars.pl/gfx/cevent/mobs/${slug}${suffix}.jpg`;
 }
 
 function withImages(mobs: StarMob[]): ExpeditionMob[] {
-  return mobs.map(mob => ({ ...mob, imageUrl: mobImageUrl(mob.name) }));
+  return mobs.map(mob => ({ ...mob, imageUrl: starMobImageUrl(mob.name) }));
 }
 
 // Not part of the spreadsheet-sourced STAR_MOBS list — no real stats yet, so it

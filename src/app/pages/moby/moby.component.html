@@ -15,10 +15,10 @@
 <div class="moby-view">
   <section class="feature-section">
     <header class="exp-header">
-      <p>Wybierz mapę: M1/M2.</p>
+      <h2>Przeciwnik</h2>
     </header>
 
-    <div class="picker-row picker-row-half">
+    <div class="picker-row">
       <div class="picker-field">
         <label>Mapa</label>
         <p-select [options]="mapOptions" optionLabel="label" optionValue="value"
@@ -40,74 +40,27 @@
             [(ngModel)]="selectedStarMobName" (onChange)="onMobChange()" placeholder="-- wybierz --" [filter]="true" filterBy="label"></p-select>
         </div>
       }
+
+      @if (mapMode === 'M1' && selectedActMob) {
+        <div class="picker-field">
+          <label>Akt</label>
+          <p-select [options]="actOptions" optionLabel="label" optionValue="value"
+            [(ngModel)]="selectedAct" placeholder="-- wybierz akt --"></p-select>
+        </div>
+      }
+
+      @if (mapMode === 'M2' && selectedStarMob) {
+        <div class="picker-field">
+          <label>Gwiazdki</label>
+          <p-select [options]="starOptions" optionLabel="label" optionValue="value"
+            [(ngModel)]="selectedStar" placeholder="-- wybierz --"></p-select>
+        </div>
+      }
     </div>
 
-    @if (mapMode === 'M1' && selectedActMob) {
-      <div class="mob-table-wrap">
-        <div class="mob-table-title">{{ selectedActMob.name }} <span class="mob-table-hint">— kliknij wiersz, aby użyć go w formule</span></div>
-        <table class="mob-table selectable">
-          <thead>
-            <tr>
-              <th></th>
-              <th>{{ statDefs[0].label }}</th>
-              <th>{{ statDefs[1].label }}</th>
-              <th>Suma</th>
-              @for (s of statDefs.slice(2); track s.key) {
-                <th>{{ s.label }}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of actTableRows; track row.actLabel) {
-              <tr (click)="selectActRow(row.act)" [class.selected]="selectedAct === row.act">
-                <td class="row-label">{{ row.actLabel }}</td>
-                <td>{{ formatRange(row.values[0]) }}</td>
-                <td>{{ formatRange(row.values[1]) }}</td>
-                <td>{{ formatRange(row.sum) }}</td>
-                @for (v of row.values.slice(2); track $index) {
-                  <td>{{ formatRange(v) }}</td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-
-    @if (mapMode === 'M2' && selectedStarMob) {
-      <div class="mob-table-wrap">
-        <div class="mob-table-title">{{ selectedStarMob.name }} <span class="mob-table-hint">— kliknij wiersz, aby użyć go w formule</span></div>
-        <table class="mob-table selectable">
-          <thead>
-            <tr>
-              <th>Gwiazdki</th>
-              <th>{{ statDefs[0].label }}</th>
-              <th>{{ statDefs[1].label }}</th>
-              <th>Suma</th>
-              @for (s of statDefs.slice(2); track s.key) {
-                <th>{{ s.label }}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of starTableRows; track row.star) {
-              <tr (click)="selectStarRow(row.star)" [class.selected]="selectedStar === row.star">
-                <td class="row-label">{{ row.star }}</td>
-                <td>{{ formatRange(row.values[0]) }}</td>
-                <td>{{ formatRange(row.values[1]) }}</td>
-                <td>{{ formatRange(row.sum) }}</td>
-                @for (v of row.values.slice(2); track $index) {
-                  <td>{{ formatRange(v) }}</td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
 
     @if (!mapMode) {
-      <div class="moby-empty">Wybierz mapę, aby zobaczyć listę przeciwników.</div>
+      <div class="moby-empty">Wybierz mapę i przeciwnika. Statystyki mobów są w zakładce Moby.</div>
     }
   </section>
 
@@ -174,7 +127,7 @@
     </header>
 
     @if (!canCompute) {
-      <div class="moby-empty">Wybierz przeciwnika oraz wiersz z tabeli (Akt lub Gwiazdki), aby zobaczyć wynik.</div>
+      <div class="moby-empty">Wybierz przeciwnika oraz akt lub gwiazdki, aby zobaczyć wynik.</div>
     }
 
     @if (canCompute && result) {
