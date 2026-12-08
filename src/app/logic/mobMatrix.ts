@@ -87,10 +87,27 @@ const CLASSIFY_KEYS: { mob: keyof MobStats; s: keyof Sighting; tol: (r: StatRang
   { mob: 'odpornosc', s: 'resistance', tol: () => 1 },
 ];
 
-/** Picks the act (1-based) whose życie/obrona/odporność ranges fit the sighting best, or 0 if none fits. */
+/**
+ * Picks the act (1-based) whose życie/obrona/odporność ranges fit the sighting best, or 0 if none
+ * fits. Neighbouring acts often overlap on those three stats; when more than one act fits, an act
+ * where zwinność and spostrzegawczość also fit wins — a fight that is consistent with one of our
+ * acts isn't a discrepancy just because it also resembles another. Zwinność/spostrzegawczość only
+ * break such ties, so a fight that fits no act on all five stats is still reported.
+ */
 export function classifyAct(mob: ActMob, s: Sighting): number {
-  let best = 0;
-  let bestSpread = Infinity;
+  const fits = fittingActs(mob, s);
+  if (!fits.length) return 0;
+  const inRange = (r: StatRange | null, v: number) => !r || (v >= r.min && v <= r.max);
+  const full = fits.filter(f => {
+    const stats = mob.acts[f.act - 1]!;
+    return inRange(stats.zwinnosc, s.agility) && inRange(stats.spostrzegawczosc, s.perception);
+  });
+  const pool = full.length ? full : fits;
+  return pool.reduce((a, b) => (b.spread < a.spread ? b : a)).act;
+}
+
+function fittingActs(mob: ActMob, s: Sighting): { act: number; spread: number }[] {
+  const out: { act: number; spread: number }[] = [];
   mob.acts.forEach((stats, i) => {
     if (!stats) return;
     const positions: number[] = [];
@@ -103,12 +120,9 @@ export function classifyAct(mob: ActMob, s: Sighting): number {
       if (r.max > r.min) positions.push(Math.min(1, Math.max(0, (v - r.min) / (r.max - r.min))));
     }
     const spread = positions.length ? Math.max(...positions) - Math.min(...positions) : 0;
-    if (spread < bestSpread) {
-      bestSpread = spread;
-      best = i + 1;
-    }
+    out.push({ act: i + 1, spread });
   });
-  return best;
+  return out;
 }
 
 function range(values: number[]): StatRange {
