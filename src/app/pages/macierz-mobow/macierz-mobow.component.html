@@ -1,134 +1,114 @@
-<div class="matrix-view">
-  <section class="feature-section">
-    <div class="exp-header">
-      <h1>Macierz mobów — Mapa 1</h1>
-      <p>
-        Zwinność i spostrzegawczość z naszych danych (Moby i exp) zestawione z wartościami z raportów z ekspedycji.
-        Akt walki wynika z poziomów graczy: akt 2 od 50 poziomu, akt 3 od 65 (sezony 1–13) lub od 80 (od sezonu 14).
-        Walki drużyn mieszających akty są pominięte, bo statystyki moba są wtedy mieszanką aktów.
-      </p>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <span class="eyebrow">Mapa 1 · raporty z ekspedycji</span>
+      <h1>Macierz mobów</h1>
     </div>
-
-    <div class="legend">
-      @for (s of legend; track s) {
-        <span class="legend-item"><span class="chip" [attr.data-status]="s"></span>{{ statusLabels[s] }}</span>
-      }
-    </div>
-
-    @if (!loading() && !loadError()) {
-      <div class="toolbar">
-        <div class="summary">
-          <span class="sum" data-status="match">{{ summary().match }} zgodnych</span>
-          <span class="sum" data-status="inside">{{ summary().inside }} w zakresie</span>
-          <span class="sum" data-status="outside">{{ summary().outside }} rozbieżności</span>
-          <span class="sum" data-status="noOurs">{{ summary().noOurs }} bez naszych danych</span>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" [checked]="onlyProblems()" (change)="onlyProblems.set($any($event.target).checked)" />
-          Tylko moby z rozbieżnościami
-        </label>
-      </div>
-    }
-  </section>
+  </header>
 
   @if (loading()) {
-    <p class="state">Wczytywanie raportów…</p>
+    <div class="state"><span class="spinner"></span> Wczytywanie raportów…</div>
   } @else if (loadError()) {
-    <p class="state error">{{ loadError() }}</p>
+    <div class="state error">{{ loadError() }}</div>
   } @else {
-    <div class="mob-grid">
-      @for (mob of visible(); track mob.name) {
-        <section class="mob-card" [attr.data-worst]="mob.worst">
-          <header class="mob-head">
-            <span class="chip" [attr.data-status]="mob.worst" [title]="mob.worst ? statusLabels[mob.worst] : ''"></span>
-            <h2>{{ mob.name }}</h2>
-            <span class="count">
-              {{ mob.totalSamples }} walk
-              @if (mob.skippedMixed) {
-                <span class="skipped" title="Drużyna miała graczy z różnych aktów — te walki są pominięte">· {{ mob.skippedMixed }} pominiętych</span>
-              }
+    <div class="layout">
+      <nav class="picker" aria-label="Wybierz moba" (keydown)="onPickerKey($event)">
+        @for (mob of matrices(); track mob.name) {
+          <button type="button" class="pick" [attr.data-mob]="mob.name"
+                  [class.active]="selected()?.name === mob.name"
+                  [attr.aria-current]="selected()?.name === mob.name ? 'true' : null"
+                  (click)="select(mob.name)">
+            @if (imageUrl(mob.name); as img) {
+              <img class="pick-img" [src]="img" alt="" />
+            }
+            <span class="pick-text">
+              <span class="pick-name">{{ mob.name }}</span>
+              <span class="pick-sub">{{ actSpan(mob) }}</span>
             </span>
-          </header>
-          @if (notes[mob.name]) {
-            <p class="note">{{ notes[mob.name] }}</p>
-          }
-          <table class="matrix">
-            <thead>
-              <tr>
-                <th rowspan="2">Akt</th>
-                <th rowspan="2" class="num">n</th>
-                @for (s of stats; track s.key) {
-                  <th colspan="2" class="stat-head">{{ s.label }}</th>
+          </button>
+        }
+      </nav>
+
+      @if (selected(); as mob) {
+        <article class="detail">
+          <div class="hero">
+            @if (imageUrl(mob.name); as img) {
+              <div class="portrait" [style.--portrait]="'url(' + img + ')'">
+                <img [src]="img" [alt]="mob.name" />
+              </div>
+            }
+            <div class="hero-text">
+              <h2>{{ mob.name }}</h2>
+              <div class="chips">
+                <span class="chip"><i class="pi pi-bolt"></i> {{ mob.totalSamples }} walk</span>
+                @if (mob.skippedMixed) {
+                  <span class="chip muted" title="Drużyny z graczami z różnych aktów — statystyki moba są wtedy mieszanką aktów">
+                    <i class="pi pi-filter-slash"></i> {{ mob.skippedMixed }} pominiętych
+                  </span>
                 }
-              </tr>
-              <tr>
+                <span class="chip muted"><i class="pi pi-sitemap"></i> {{ actSpan(mob) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- The hidden ghost of three full acts shares a grid cell with the real acts,
+               so the panel (and the list beside it) is always as tall as a three-act mob. -->
+          <div class="acts-frame">
+          <div class="acts ghost" aria-hidden="true">
+            @for (g of [1, 2, 3]; track g) {
+              <section class="act">
+                <header class="act-head"><span class="act-name">Akt</span><span class="act-n">0</span></header>
+                <div class="mm-head"><span></span><span class="cap">Min</span><span class="cap">Max</span></div>
                 @for (s of stats; track s.key) {
-                  <th class="sub">Nasze</th>
-                  <th class="sub">Raporty</th>
+                  <div class="mm-row"><span class="stat-label">{{ s.label }}</span><span class="num">0</span><span class="num">0</span></div>
                 }
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of mob.rows; track row.act + row.enemy) {
-                <tr [class.unassigned]="!row.cells.zwinnosc.ours">
-                  <td class="act">
-                    {{ actLabel(row.act) }}
-                    @if (row.enemy !== mob.name) { <span class="enemy">{{ row.enemy }}</span> }
-                  </td>
-                  <td class="num">{{ row.samples }}</td>
+                <div class="mm-row total"><span class="stat-label">Suma</span><span class="num">0</span><span class="num">0</span></div>
+              </section>
+            }
+          </div>
+          <div class="acts">
+            @for (t of tiles(); track t.act) {
+              <section class="act" [class.thin]="t.thin" [class.empty]="!t.row?.samples">
+                <header class="act-head">
+                  <span class="act-name">Akt {{ t.act }}</span>
+                  <span class="act-n">{{ t.row?.samples ?? 0 }} walk</span>
+                </header>
+                @if (t.row?.missingInData) {
+                  <span class="flag warn" title="Tego aktu nie ma w danych Moby i exp">brak w danych</span>
+                } @else if (t.thin) {
+                  <span class="flag" title="Mniej niż {{ minReliable }} walk — zakres niepewny">mało walk</span>
+                }
+
+                @if (t.row?.samples) {
+                  <div class="mm-head" aria-hidden="true">
+                    <span></span>
+                    <span class="cap min">Min</span>
+                    <span class="cap max">Max</span>
+                  </div>
                   @for (s of stats; track s.key) {
-                    @let c = row.cells[s.key];
-                    <td class="ours">{{ fmt(c.ours) }}</td>
-                    <td class="seen" [attr.data-status]="c.status" [title]="cellTitle(c)">
-                      @if (c.seen) {
-                        <span [class]="endClass(c, 'min')">{{ c.seen.min }}</span>@if (c.seen.min !== c.seen.max) {-<span [class]="endClass(c, 'max')">{{ c.seen.max }}</span>}
-                        @if (c.below || c.above) {
-                          <span class="off">
-                            @if (c.below) { ↓{{ c.below }} }
-                            @if (c.above) { ↑{{ c.above }} }
-                          </span>
-                        }
-                      } @else { — }
-                    </td>
+                    @let r = t.row!.seen[s.key];
+                    <div class="mm-row">
+                      <span class="stat-label">{{ s.label }}</span>
+                      <span class="num min">{{ r?.min ?? '—' }}</span>
+                      <span class="num max">{{ r?.max ?? '—' }}</span>
+                    </div>
                   }
-                </tr>
-                @if (row.extra) {
-                  <tr class="extra-row">
-                    <td colspan="6">
-                      Te walki: życie {{ fmt(row.extra.zycie) }} · obrona {{ fmt(row.extra.obrona) }} · odporność {{ fmt(row.extra.odpornosc) }}
-                    </td>
-                  </tr>
+                  @if (sum(t.row); as total) {
+                    <div class="mm-row total">
+                      <span class="stat-label" title="Zwinność + spostrzegawczość">Suma</span>
+                      <span class="num min">{{ total.min }}</span>
+                      <span class="num max">{{ total.max }}</span>
+                    </div>
+                  }
+                } @else {
+                  <p class="act-empty">Brak walk w tym akcie</p>
                 }
-              }
-            </tbody>
-          </table>
-        </section>
+              </section>
+            }
+          </div>
+          </div>
+        </article>
       }
     </div>
-
-    @if (unknown().length) {
-      <section class="feature-section unknown">
-        <div class="exp-header">
-          <h2>Moby z raportów, których nie mamy w danych</h2>
-        </div>
-        <table class="matrix">
-          <thead>
-            <tr><th>Mob</th><th class="num">n</th><th>Zwinność</th><th>Spostrzegawczość</th><th>Życie</th><th>Lokacje</th></tr>
-          </thead>
-          <tbody>
-            @for (u of unknown(); track u.name) {
-              <tr>
-                <td class="act">{{ u.name }}</td>
-                <td class="num">{{ u.samples }}</td>
-                <td class="seen" data-status="noOurs">{{ fmt(u.zwinnosc) }}</td>
-                <td class="seen" data-status="noOurs">{{ fmt(u.spostrzegawczosc) }}</td>
-                <td>{{ fmt(u.zycie) }}</td>
-                <td class="locations">{{ u.locations.join(', ') }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </section>
-    }
   }
 </div>

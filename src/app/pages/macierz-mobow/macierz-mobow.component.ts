@@ -1,23 +1,18 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { loadExpeditionReports } from '../../data/expedition-reports';
-import { StatRange } from '../../data/mobsData';
+import { StatRange, actMobImageUrl } from '../../data/mobsData';
 import { formatMobRange } from '../../data/mobStatUtils';
 import {
-  CellStatus, MATRIX_STATS, MatrixCell, MobMatrix, UnknownMob,
-  buildMobMatrices, findUnknownMobs,
+  MATRIX_STATS, MIN_RELIABLE_SAMPLES, MatrixRow, MobMatrix, buildMobMatrices,
 } from '../../logic/mobMatrix';
 
-const STATUS_LABELS: Record<CellStatus, string> = {
-  match: 'Zgodne',
-  inside: 'W zakresie, końce nie osiągnięte',
-  outside: 'Poza naszym zakresem',
-  noData: 'Brak raportów',
-  noOurs: 'Brak naszych danych',
-};
-
-/** Hand-written notes for mobs whose mismatch has a known structural cause. */
-const MOB_NOTES: Record<string, string> = {};
+/** One act tile in the detail view. */
+interface ActTile {
+  act: number;
+  row: MatrixRow | null;
+  thin: boolean;
+}
 
 @Component({
   selector: 'app-macierz-mobow',
@@ -28,60 +23,69 @@ const MOB_NOTES: Record<string, string> = {};
 })
 export class MacierzMobowComponent implements OnInit {
   readonly stats = MATRIX_STATS;
-  readonly statusLabels = STATUS_LABELS;
-  readonly legend: CellStatus[] = ['match', 'inside', 'outside', 'noOurs', 'noData'];
-  readonly notes = MOB_NOTES;
+  readonly minReliable = MIN_RELIABLE_SAMPLES;
+  readonly imageUrl = actMobImageUrl;
 
   loading = signal(true);
   loadError = signal<string | null>(null);
   matrices = signal<MobMatrix[]>([]);
-  unknown = signal<UnknownMob[]>([]);
-  onlyProblems = signal(false);
+  selectedName = signal<string | null>(null);
 
-  visible = computed(() =>
-    this.onlyProblems()
-      ? this.matrices().filter(m => m.worst === 'outside' || m.worst === 'noOurs')
-      : this.matrices());
+  selected = computed(() => {
+    const list = this.matrices();
+    return list.find(m => m.name === this.selectedName()) ?? list[0] ?? null;
+  });
 
-  summary = computed(() => {
-    const counts: Record<CellStatus, number> = { match: 0, inside: 0, outside: 0, noData: 0, noOurs: 0 };
-    for (const m of this.matrices()) {
-      for (const row of m.rows) {
-        for (const s of MATRIX_STATS) counts[row.cells[s.key].status]++;
-      }
-    }
-    return counts;
+  /** Acts 1-3 for the selected mob; acts where the mob doesn't appear at all are dropped. */
+  tiles = computed<ActTile[]>(() => {
+    const mob = this.selected();
+    if (!mob) return [];
+    return [1, 2, 3]
+      .map(act => {
+        const row = mob.rows.find(r => r.act === act) ?? null;
+        return { act, row, thin: !!row && row.samples > 0 && row.samples < MIN_RELIABLE_SAMPLES };
+      })
+      .filter(t => t.row);
   });
 
   ngOnInit(): void {
     loadExpeditionReports()
-      .then(list => {
-        this.matrices.set(buildMobMatrices(list));
-        this.unknown.set(findUnknownMobs(list));
-      })
+      .then(list => this.matrices.set(buildMobMatrices(list)))
       .catch(() => this.loadError.set('Nie udało się wczytać raportów. Odśwież stronę, aby spróbować ponownie.'))
       .finally(() => this.loading.set(false));
   }
 
+  select(name: string): void {
+    this.selectedName.set(name);
+  }
+
+  /** Arrow keys move through the mob list. */
+  onPickerKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const list = this.matrices();
+    const i = list.findIndex(m => m.name === this.selected()?.name);
+    const next = list[(i + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length];
+    this.select(next.name);
+    (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-mob="${next.name}"]`)?.focus();
+  }
+
+  /** Which acts a mob appears in, for the picker subtitle (e.g. "Akt 2–3"). */
+  actSpan(mob: MobMatrix): string {
+    const acts = [...new Set(mob.rows.map(r => r.act))].sort();
+    if (!acts.length) return '';
+    return acts.length === 1 ? `Akt ${acts[0]}` : `Akt ${acts[0]}–${acts[acts.length - 1]}`;
+  }
+
+  /** Zwinność + spostrzegawczość, min with min and max with max. Null unless both are known. */
+  sum(row: MatrixRow | null): StatRange | null {
+    const zw = row?.seen.zwinnosc;
+    const sp = row?.seen.spostrzegawczosc;
+    if (!zw || !sp) return null;
+    return { min: zw.min + sp.min, max: zw.max + sp.max };
+  }
+
   fmt(r: StatRange | null): string {
     return formatMobRange(r);
-  }
-
-  actLabel(act: number): string {
-    return `Akt ${act}`;
-  }
-
-  cellTitle(c: MatrixCell): string {
-    const parts = [STATUS_LABELS[c.status]];
-    if (c.below) parts.push(`${c.below} × poniżej naszego min`);
-    if (c.above) parts.push(`${c.above} × powyżej naszego max`);
-    return parts.join(' · ');
-  }
-
-  /** Marks which end of the observed range breaks ours, so the eye lands on it. */
-  endClass(c: MatrixCell, end: 'min' | 'max'): string {
-    if (!c.ours || !c.seen) return '';
-    if (end === 'min') return c.seen.min < c.ours.min ? 'end-bad' : c.seen.min !== c.ours.min ? 'end-short' : '';
-    return c.seen.max > c.ours.max ? 'end-bad' : c.seen.max !== c.ours.max ? 'end-short' : '';
   }
 }
