@@ -60,5 +60,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/dziennik-ekspedycji/dziennik-ekspedycji.component').then(m => m.DziennikEkspedycjiComponent)
   },
+  {
+    path: 'macierz-mobow',
+    loadComponent: () =>
+      import('./pages/macierz-mobow/macierz-mobow.component').then(m => m.MacierzMobowComponent)
+  },
   { path: '**', redirectTo: 'home' }
 ];

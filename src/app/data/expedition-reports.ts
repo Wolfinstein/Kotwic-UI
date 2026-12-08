@@ -73,7 +73,7 @@ export const REPORT_STAT_LABELS: Record<keyof ReportStats, string> = {
 
 /** Report boss names that are spelled differently in mobsData (the simulator's mob names). */
 export const REPORT_BOSS_ALIASES: Record<string, string> = {
-  Geryon: 'Geyron', Astarte: 'Astrate', Romulus: 'Romulus i Remus', Remus: 'Romulus i Remus',
+  Geryon: 'Geyron', Astarte: 'Astrate',
 };
 
 /** Maps a report's boss name onto the name the rest of the app (mobsData / simulator) uses. */

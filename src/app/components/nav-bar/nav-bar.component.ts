@@ -32,6 +32,7 @@ export class NavBarComponent {
     { label: 'Podróże', icon: 'pi pi-map', route: '/podroze' },
     { label: 'Symulator ekspedycji', icon: 'pi pi-send', route: '/ekspedycja' },
     { label: 'Raporty z ekspedycji', icon: 'pi pi-list', route: '/raporty' },
+    { label: 'Macierz mobów', icon: 'pi pi-th-large', route: '/macierz-mobow' },
   ];
 
   // External tools — separate source/domain. Collected into a right-aligned
