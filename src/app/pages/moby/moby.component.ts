@@ -251,13 +251,15 @@ export class MobyComponent {
   }
 
   /**
-   * Level sum the game divides by. The founder's share (poziom / suma) is capped at 1 / players,
-   * so a founder who out-levels the party is counted as if everyone had the founder's level:
-   * the divisor is max(suma, players × poziom). Fits the reports (e.g. 58/46/58 in a trio → 174).
+   * Level sum the game divides by. In a party of 2–3 the founder's share (poziom / suma) is capped
+   * at 1 / players, so a founder who out-levels the party is counted as if everyone had the
+   * founder's level: the divisor is max(suma, players × poziom), e.g. 58/46/58 in a trio → 174.
+   * Parties of 4+ use the plain level sum (every such report fits it, none fits the cap).
    */
   get effectiveLevelSum(): number {
     const suma = this.levelSum || 1;
     const players = Math.max(1, this.playerCount ?? 1);
+    if (players < 2 || players > 3) return suma;
     return Math.max(suma, players * (this.founderLevel ?? 0));
   }
 
