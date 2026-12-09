@@ -33,12 +33,23 @@ function unionRange(a: StatRange | null, b: StatRange | null): StatRange | null 
   return { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) };
 }
 
-function unionActs(a: ActStats, b: ActStats): ActStats {
+function sumRange(a: StatRange | null, b: StatRange | null): StatRange | null {
+  if (!a || !b) return a ?? b;
+  return { min: a.min + b.min, max: a.max + b.max };
+}
+
+/**
+ * Stats of a pair fought as one opponent: combat stats span both twins, życie is the two added
+ * together, because exp is earned for both twins' życie combined.
+ */
+function pairActs(a: ActStats, b: ActStats): ActStats {
   return a.map((x, i) => {
     const y = b[i];
     if (!x || !y) return x ?? y;
     const out = {} as MobStats;
-    for (const k of Object.keys(x) as (keyof MobStats)[]) out[k] = unionRange(x[k], y[k]);
+    for (const k of Object.keys(x) as (keyof MobStats)[]) {
+      out[k] = k === 'zycie' ? sumRange(x[k], y[k]) : unionRange(x[k], y[k]);
+    }
     return out;
   }) as ActStats;
 }
@@ -69,10 +80,10 @@ export const ACT_MOBS: ActMob[] = [
   { name: 'Szlachetny Feniks', acts: [{ zwinnosc: { min: 93, max: 118 }, spostrzegawczosc: { min: 89, max: 118 }, szczescie: { min: 0, max: 0 }, obrona: { min: 77, max: 97 }, odpornosc: { min: 53, max: 73 }, zycie: { min: 9600, max: 13560 } }, { zwinnosc: { min: 93, max: 118 }, spostrzegawczosc: { min: 89, max: 118 }, szczescie: { min: 0, max: 0 }, obrona: { min: 77, max: 97 }, odpornosc: { min: 53, max: 73 }, zycie: { min: 9600, max: 13560 } }, { zwinnosc: { min: 98, max: 125 }, spostrzegawczosc: { min: 90, max: 120 }, szczescie: { min: 0, max: 0 }, obrona: { min: 79, max: 99 }, odpornosc: { min: 55, max: 75 }, zycie: { min: 10160, max: 14351 } }] },
   { name: 'Meduza', acts: [{ zwinnosc: { min: 105, max: 133 }, spostrzegawczosc: { min: 98, max: 118 }, szczescie: { min: 0, max: 0 }, obrona: { min: 114, max: 159 }, odpornosc: { min: 60, max: 105 }, zycie: { min: 9800, max: 13278 } }, { zwinnosc: { min: 124, max: 144 }, spostrzegawczosc: { min: 103, max: 147 }, szczescie: { min: 0, max: 0 }, obrona: { min: 120, max: 159 }, odpornosc: { min: 66, max: 105 }, zycie: { min: 11564, max: 16166 } }, { zwinnosc: { min: 131, max: 152 }, spostrzegawczosc: { min: 104, max: 149 }, szczescie: { min: 0, max: 0 }, obrona: { min: 122, max: 162 }, odpornosc: { min: 68, max: 108 }, zycie: { min: 12182, max: 17030 } }] },
   { name: 'Arachne', acts: [null, { zwinnosc: { min: 145, max: 171 }, spostrzegawczosc: { min: 59, max: 88 }, szczescie: { min: 0, max: 0 }, obrona: { min: 82, max: 114 }, odpornosc: { min: 46, max: 78 }, zycie: { min: 15080, max: 18560 } }, { zwinnosc: { min: 152, max: 179 }, spostrzegawczosc: { min: 60, max: 89 }, szczescie: { min: 0, max: 0 }, obrona: { min: 83, max: 116 }, odpornosc: { min: 47, max: 80 }, zycie: { min: 15808, max: 19457 } }] },
-  // Romulus and Remus are one expedition opponent: a single fight against both twins. The pair's own
-  // stats are the union of the twins' ranges (reports name either twin as the boss, and the exp
-  // follows that twin's życie); each twin's own stats are kept under `members`.
-  { name: TWINS, acts: unionActs(TWIN_ROMULUS, TWIN_REMUS), members: [{ name: 'Romulus', acts: TWIN_ROMULUS }, { name: 'Remus', acts: TWIN_REMUS }] },
+  // Romulus and Remus are one expedition opponent: a single fight against both twins (reports name
+  // either one as the boss). Exp follows both twins' życie added together, which expedition reports
+  // confirm exactly, so the pair's życie is the sum; each twin's own stats are kept under `members`.
+  { name: TWINS, acts: pairActs(TWIN_ROMULUS, TWIN_REMUS), members: [{ name: 'Romulus', acts: TWIN_ROMULUS }, { name: 'Remus', acts: TWIN_REMUS }] },
   { name: 'Sfinks', acts: [null, { zwinnosc: { min: 142, max: 161 }, spostrzegawczosc: { min: 127, max: 145 }, szczescie: { min: 0, max: 0 }, obrona: { min: 131, max: 168 }, odpornosc: { min: 59, max: 96 }, zycie: { min: 17204, max: 26881 } }, { zwinnosc: { min: 146, max: 167 }, spostrzegawczosc: { min: 127, max: 146 }, szczescie: { min: 0, max: 0 }, obrona: { min: 131, max: 170 }, odpornosc: { min: 59, max: 98 }, zycie: { min: 17430, max: 27888 } }] },
   { name: 'Bazyliszek', acts: [null, { zwinnosc: { min: 124, max: 173 }, spostrzegawczosc: { min: 90, max: 108 }, szczescie: { min: 0, max: 0 }, obrona: { min: 216, max: 248 }, odpornosc: { min: 120, max: 152 }, zycie: { min: 19800, max: 29701 } }, { zwinnosc: { min: 128, max: 179 }, spostrzegawczosc: { min: 90, max: 109 }, szczescie: { min: 0, max: 0 }, obrona: { min: 218, max: 250 }, odpornosc: { min: 122, max: 154 }, zycie: { min: 20430, max: 30645 } }] },
   { name: 'Robot', acts: [null, null, { zwinnosc: { min: 39, max: 69 }, spostrzegawczosc: { min: 111, max: 173 }, szczescie: { min: 0, max: 0 }, obrona: { min: 228, max: 260 }, odpornosc: { min: 76, max: 108 }, zycie: { min: 44320, max: 55400 } }] },
