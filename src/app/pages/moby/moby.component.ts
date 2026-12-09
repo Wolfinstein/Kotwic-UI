@@ -49,7 +49,7 @@ const M1_DUO_BONUS: Record<string, { duo: number; duoPlus: number }> = {
   'Czarny Smok': { duo: 0, duoPlus: 0 },
   'Feniks': { duo: 0, duoPlus: 0 },
   'Czerwony Smok': { duo: 0, duoPlus: 0 },
-  'Hydra': { duo: 0.16, duoPlus: 0.16 },
+  'Hydra': { duo: 0.17, duoPlus: 0.17 },
   'Złoty Smok': { duo: 0.24, duoPlus: 0.24 },
   'Golem': { duo: 0.31, duoPlus: 0.31 },
   'Szlachetny Feniks': { duo: 0.38, duoPlus: 0.38 },
@@ -63,6 +63,42 @@ const M1_DUO_BONUS: Record<string, { duo: number; duoPlus: number }> = {
   'Wendigo': { duo: 1.97, duoPlus: 3.3 },
   'Kronos': { duo: 1.01, duoPlus: 4.34 },
 };
+
+/**
+ * Mapa 1 expedition locations and the mob whose duo/duo+ bonus each one pays. Expedition reports
+ * show the bonus follows the location, not the boss fought: an Arachne killed in Złota Wieża pays
+ * Złoty Smok's 0.24, in Pajęcza Przepaść Arachne's own 0.52 / 0.69. `mobs` lists every boss the
+ * location can roll (home mob first), as seen in the reports; Gargulec and quest ghosts left out.
+ */
+const M1_LOCATIONS: { name: string; mob: string; mobs: string[] }[] = [
+  { name: 'Biała Wieża', mob: 'Biały Smok', mobs: ['Biały Smok', 'Czarny Smok', 'Hydra'] },
+  { name: 'Pustynia Rozpaczy', mob: 'Czarny Smok', mobs: ['Czarny Smok', 'Feniks', 'Złoty Smok'] },
+  { name: 'Pustynia Efermeh', mob: 'Feniks', mobs: ['Feniks', 'Czerwony Smok', 'Golem'] },
+  { name: 'Oaza Gorących Źródeł', mob: 'Czerwony Smok', mobs: ['Czerwony Smok', 'Hydra', 'Meduza'] },
+  { name: 'Wielki Step', mob: 'Hydra', mobs: ['Hydra', 'Złoty Smok', 'Szlachetny Feniks'] },
+  { name: 'Złota Wieża', mob: 'Złoty Smok', mobs: ['Złoty Smok', 'Golem', 'Arachne'] },
+  { name: 'Palec Diabła', mob: 'Golem', mobs: ['Golem', 'Meduza', 'Romulus i Remus'] },
+  { name: 'Pustynia Efermeh II', mob: 'Szlachetny Feniks', mobs: ['Szlachetny Feniks', 'Arachne', 'Sfinks'] },
+  { name: 'Kamienne Bagna', mob: 'Meduza', mobs: ['Meduza', 'Romulus i Remus', 'Bazyliszek'] },
+  { name: 'Pajęcza Przepaść', mob: 'Arachne', mobs: ['Arachne', 'Sfinks', 'Robot'] },
+  { name: 'Wielki Step II', mob: 'Romulus i Remus', mobs: ['Romulus i Remus', 'Bazyliszek'] },
+  { name: 'Góry Mądrości', mob: 'Sfinks', mobs: ['Sfinks', 'Anubis'] },
+  { name: 'Skorupia Pustynia', mob: 'Bazyliszek', mobs: ['Bazyliszek', 'Wendigo'] },
+  { name: 'Góry Przemiany', mob: 'Robot', mobs: ['Robot', 'Anubis'] },
+  { name: 'Świątynia Śmierci', mob: 'Anubis', mobs: ['Anubis', 'Wendigo'] },
+  { name: 'Pole Wielu Kości', mob: 'Wendigo', mobs: ['Wendigo'] },
+  { name: 'Talerz Kronosa', mob: 'Kronos', mobs: ['Kronos'] },
+];
+
+/** Ekspedycja picker options per Mapa 1 mob, built once so the select gets a stable array. */
+const LOCATION_OPTIONS_BY_MOB = new Map<string, { label: string; value: string }[]>();
+for (const l of M1_LOCATIONS) {
+  for (const mob of l.mobs) {
+    const list = LOCATION_OPTIONS_BY_MOB.get(mob) ?? [];
+    list.push({ label: l.name, value: l.name });
+    LOCATION_OPTIONS_BY_MOB.set(mob, list);
+  }
+}
 
 interface CalcResult {
   min: number;
@@ -105,6 +141,8 @@ export class MobyComponent {
   mapMode: MapMode | null = null;
   selectedActMobName: string | null = null;
   selectedStarMobName: string | null = null;
+  /** Mapa 1 expedition location: it, not the mob, decides the duo/duo+ bonus. */
+  selectedLocation: string | null = null;
 
   // The act (M1) or star level (M2) whose życie feeds the formula below.
   selectedAct: number | null = null;
@@ -113,11 +151,17 @@ export class MobyComponent {
   onMapModeChange(): void {
     this.selectedActMobName = null;
     this.selectedStarMobName = null;
+    this.selectedLocation = null;
     this.selectedAct = null;
     this.selectedStar = null;
   }
 
   onMobChange(): void {
+    // Pre-pick the mob's home location; the user changes it when the mob turned up elsewhere.
+    if (this.mapMode === 'M1') {
+      this.selectedLocation = M1_LOCATIONS.find(l => l.mob === this.selectedActMobName)?.name
+        ?? this.locationOptions[0]?.value ?? null;
+    }
     this.selectedAct = null;
     this.selectedStar = null;
   }
@@ -138,6 +182,11 @@ export class MobyComponent {
   bystrzak: number | null = 0.20;
   filozof: number | null = 1.10;
   potega: number | null = 0.90;
+
+  /** Mapa 1 locations where the selected mob can turn up — only those can set its bonus. */
+  get locationOptions(): { label: string; value: string }[] {
+    return (this.selectedActMobName && LOCATION_OPTIONS_BY_MOB.get(this.selectedActMobName)) || [];
+  }
 
   get selectedActMob(): ActMob | null {
     return ACT_MOBS.find(m => m.name === this.selectedActMobName) ?? null;
@@ -169,8 +218,9 @@ export class MobyComponent {
 
   /**
    * "Mnożnik dla potwora" — duo/duo+ bonus, gated purely by player count
-   * (2 → duo, >2 → duo+, solo → 0) and the selected mob. Act/star played has
-   * no bearing on this value — M1 uses M1_DUO_BONUS, M2 uses DUO_BONUS.
+   * (2 → duo, >2 → duo+, solo → 0). Act/star played has no bearing on this value.
+   * M2 takes it from the selected mob (DUO_BONUS); M1 from the expedition location's
+   * home mob (M1_LOCATIONS → M1_DUO_BONUS), whichever mob was actually fought.
    */
   get monsterBonus(): number {
     const players = this.playerCount ?? 1;
@@ -179,7 +229,7 @@ export class MobyComponent {
       : this.mapMode === 'M1' ? M1_DUO_BONUS
       : null;
     const mobName = this.mapMode === 'M2' ? this.selectedStarMob?.name
-      : this.mapMode === 'M1' ? this.selectedActMob?.name
+      : this.mapMode === 'M1' ? M1_LOCATIONS.find(l => l.name === this.selectedLocation)?.mob
       : null;
     if (!table || !mobName) return 0;
 
@@ -200,9 +250,20 @@ export class MobyComponent {
     return !!this.selectedZycie && !!this.founderLevel && !!this.levelSum;
   }
 
+  /**
+   * Level sum the game divides by. The founder's share (poziom / suma) is capped at 1 / players,
+   * so a founder who out-levels the party is counted as if everyone had the founder's level:
+   * the divisor is max(suma, players × poziom). Fits the reports (e.g. 58/46/58 in a trio → 174).
+   */
+  get effectiveLevelSum(): number {
+    const suma = this.levelSum || 1;
+    const players = Math.max(1, this.playerCount ?? 1);
+    return Math.max(suma, players * (this.founderLevel ?? 0));
+  }
+
   private compute(zycie: number): number {
     const poziom = this.founderLevel ?? 0;
-    const suma = this.levelSum || 1;
+    const suma = this.effectiveLevelSum;
     const mnoznik = this.monsterBonus;
     const erud = this.erudyta ?? 0;
     const byst = this.bystrzak ?? 0;
@@ -224,7 +285,7 @@ export class MobyComponent {
 
   private buildFormula(zycie: number): string {
     const poziom = this.founderLevel ?? 0;
-    const suma = this.levelSum || 1;
+    const suma = this.effectiveLevelSum;
     const mnoznik = this.monsterBonus;
     const erud = this.erudyta ?? 0;
     const byst = this.bystrzak ?? 0;
@@ -240,8 +301,8 @@ export class MobyComponent {
     const zycie = this.selectedZycie;
     if (!zycie || !this.founderLevel || !this.levelSum) return null;
     return {
-      min: Math.ceil(this.compute(zycie.min)),
-      max: Math.ceil(this.compute(zycie.max)),
+      min: Math.floor(this.compute(zycie.min)),
+      max: Math.floor(this.compute(zycie.max)),
       formulaMin: this.buildFormula(zycie.min),
       formulaMax: this.buildFormula(zycie.max),
     };

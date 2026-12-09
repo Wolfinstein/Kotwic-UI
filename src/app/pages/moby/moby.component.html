@@ -43,6 +43,14 @@
 
       @if (mapMode === 'M1' && selectedActMob) {
         <div class="picker-field">
+          <label>Ekspedycja</label>
+          <p-select [options]="locationOptions" optionLabel="label" optionValue="value"
+            [(ngModel)]="selectedLocation" placeholder="-- wybierz --"></p-select>
+        </div>
+      }
+
+      @if (mapMode === 'M1' && selectedActMob) {
+        <div class="picker-field">
           <label>Akt</label>
           <p-select [options]="actOptions" optionLabel="label" optionValue="value"
             [(ngModel)]="selectedAct" placeholder="-- wybierz akt --"></p-select>
