@@ -166,7 +166,7 @@
                   <td>
                     <dl class="exp-info">
                       <dt>Lokacja</dt><dd>{{ r.location }}</dd>
-                      <dt>Boss</dt><dd>{{ r.boss }}</dd>
+                      <dt>Boss</dt><dd>{{ bossName(r.boss) }}</dd>
                       <dt>Gwiazdki</dt>
                       <dd class="exp-stars" [title]="r.stars + ' ★'">
                         @if (r.stars <= 4) {

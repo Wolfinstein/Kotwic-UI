@@ -21,7 +21,7 @@ import { SavedCharactersService, SavedCharacter } from '../../services/saved-cha
 import { rasaAvatarUrl } from '../../data/avatars';
 import { DashboardService } from '../../services/calculate';
 import { ChartModule } from 'primeng/chart';
-import { ACT_MOBS, STAR_MOBS, ActMob, StarMob, MobStats, StatRange } from '../../data/mobsData';
+import { STAR_MOBS, ActMob, StarMob, MobStats, StatRange, actMobEnemies } from '../../data/mobsData';
 import { scaledRangeForStar, formatMobRange } from '../../data/mobStatUtils';
 import { GameImportService, ImportResult } from '../../services/game-import.service';
 import { SlotCategory, BaseItemDef, RARITIES, BASE_ITEMS, PREFIXES_BY_CATEGORY, SUFFIXES_BY_CATEGORY } from '../../data/equipmentDictionary';
@@ -96,7 +96,9 @@ export class CharacterInputComponent implements OnInit {
     { label: 'M1 — Akt 1-3', value: 'M1' },
     { label: 'M2 — Gwiazdki', value: 'M2' },
   ];
-  readonly refActMobOptions = ACT_MOBS.map(m => ({ label: m.name, value: m.name }));
+  // Romulus and Remus are fought together but have different combat stats, so each twin is picked on its own.
+  private readonly refActEnemies = actMobEnemies();
+  readonly refActMobOptions = this.refActEnemies.map(e => ({ label: e.label, value: e.mob.name }));
   readonly refStarMobOptions = STAR_MOBS.map(m => ({ label: m.name, value: m.name }));
   readonly refStarOptions = Array.from({ length: 12 }, (_, i) => ({ label: `${i + 1}`, value: i + 1 }));
   readonly refStatDefs: { key: keyof MobStats; label: string }[] = [
@@ -1289,7 +1291,7 @@ export class CharacterInputComponent implements OnInit {
   }
 
   get refActMob(): ActMob | null {
-    return ACT_MOBS.find(m => m.name === this.refActMobName) ?? null;
+    return this.refActEnemies.find(e => e.mob.name === this.refActMobName)?.mob ?? null;
   }
 
   get refStarMob(): StarMob | null {

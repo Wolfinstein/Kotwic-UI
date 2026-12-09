@@ -4,7 +4,7 @@
 // The act a fight was in follows from the party's player levels and the season (see
 // actLevelThresholds). Parties mixing players from different acts get a blend of the acts' stats,
 // so their fights are left out entirely.
-import { ACT_MOBS, StatRange } from '../data/mobsData';
+import { ACT_MOBS, ENEMY_TO_ACT_MOB, StatRange } from '../data/mobsData';
 import { ExpeditionReport } from '../data/expedition-reports';
 
 export type MatrixStatKey = 'zwinnosc' | 'spostrzegawczosc' | 'obrona' | 'odpornosc' | 'zycie';
@@ -27,7 +27,10 @@ export const MIN_RELIABLE_SAMPLES = 5;
 export interface MatrixRow {
   /** 1-3, from the party's player levels. */
   act: number;
-  /** Enemy name as shown in reports — differs from the mob name only for aliased enemies (e.g. "!!XR12-yV" = Robot). */
+  /**
+   * Enemy name as shown in reports — differs from the mob name for aliased enemies ("!!XR12-yV" =
+   * Robot) and for Romulus i Remus, which has one row per twin.
+   */
   enemy: string;
   samples: number;
   /** Observed range per stat, null when no same-act fight was reported. */
@@ -39,15 +42,11 @@ export interface MatrixRow {
 export interface MobMatrix {
   name: string;
   rows: MatrixRow[];
+  /** Fights against this opponent (a twin fight counts once, not once per twin). */
   totalSamples: number;
   /** Fights left out because the party mixed players from different acts (see isMixedActParty). */
   skippedMixed: number;
 }
-
-/** Report enemy names that map onto a differently-named Mapa 1 mob. */
-const ENEMY_TO_MOB: Record<string, string> = {
-  '!!XR12-yV': 'Robot',
-};
 
 /**
  * Player levels at which a new act starts, per season: act 2 from level 50; act 3 from level 65
@@ -68,10 +67,11 @@ export function actForParty(levels: number[], season: number): number {
 }
 
 export function mobNameForEnemy(enemy: string): string {
-  return ENEMY_TO_MOB[enemy] ?? enemy;
+  return ENEMY_TO_ACT_MOB[enemy] ?? enemy;
 }
 
 interface Sighting {
+  report: number;
   act: number;
   enemy: string;
   agility: number;
@@ -92,16 +92,18 @@ export function buildMobMatrices(reports: ExpeditionReport[]): MobMatrix[] {
     const levels = r.players.map(p => p.level);
     const mixed = isMixedActParty(levels, r.season);
     const act = mixed ? 0 : actForParty(levels, r.season);
+    const skippedHere = new Set<string>();
     for (const e of r.enemies) {
       const mob = mobNameForEnemy(e.name);
       if (!ACT_MOBS.some(m => m.name === mob)) continue;
       if (mixed) {
-        skipped.set(mob, (skipped.get(mob) ?? 0) + 1);
+        if (!skippedHere.has(mob)) skipped.set(mob, (skipped.get(mob) ?? 0) + 1);
+        skippedHere.add(mob);
         continue;
       }
       const list = byMob.get(mob) ?? [];
       list.push({
-        act, enemy: e.name, agility: e.agility, perception: e.perception,
+        report: r.id, act, enemy: e.name, agility: e.agility, perception: e.perception,
         defence: e.defence, resistance: e.resistance, hp: e.hpMax,
       });
       byMob.set(mob, list);
@@ -111,7 +113,7 @@ export function buildMobMatrices(reports: ExpeditionReport[]): MobMatrix[] {
   return ACT_MOBS.map(mob => {
     const sightings = byMob.get(mob.name) ?? [];
     const enemies = [...new Set(sightings.map(s => s.enemy))].sort();
-    if (!enemies.length) enemies.push(mob.name);
+    if (!enemies.length) enemies.push(...(mob.members?.map(m => m.name) ?? [mob.name]));
 
     const rows: MatrixRow[] = [];
     for (const act of [1, 2, 3]) {
@@ -134,6 +136,6 @@ export function buildMobMatrices(reports: ExpeditionReport[]): MobMatrix[] {
         });
       }
     }
-    return { name: mob.name, rows, totalSamples: sightings.length, skippedMixed: skipped.get(mob.name) ?? 0 };
+    return { name: mob.name, rows, totalSamples: new Set(sightings.map(s => s.report)).size, skippedMixed: skipped.get(mob.name) ?? 0 };
   });
 }

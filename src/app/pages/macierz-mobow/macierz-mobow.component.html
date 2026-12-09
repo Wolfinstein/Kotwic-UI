@@ -96,36 +96,41 @@
                 }
 
                 @if (t.row?.samples) {
-                  <div class="mm-head" aria-hidden="true">
-                    <span></span>
-                    <span class="cap min">Min</span>
-                    <span class="cap max">Max</span>
-                  </div>
-                  @for (s of stats; track s.key) {
-                    @let r = t.row!.seen[s.key];
-                    <div class="mm-row">
-                      <span class="stat-label">{{ s.label }}</span>
-                      <span class="num min">{{ r?.min ?? '—' }}</span>
-                      <span class="num max">{{ r?.max ?? '—' }}</span>
+                  @for (er of t.rows; track er.enemy) {
+                    @if (t.rows.length > 1) {
+                      <h3 class="enemy-name">{{ er.enemy }}</h3>
+                    }
+                    <div class="mm-head" aria-hidden="true">
+                      <span></span>
+                      <span class="cap min">Min</span>
+                      <span class="cap max">Max</span>
                     </div>
-                  }
-                  @if (sum(t.row); as total) {
-                    <div class="mm-row total">
-                      <span class="stat-label" title="Zwinność + spostrzegawczość">Suma</span>
-                      <span class="num min">{{ total.min }}</span>
-                      <span class="num max">{{ total.max }}</span>
-                    </div>
-                  }
-                  <div class="extra">
-                    @for (s of extraStats; track s.key) {
-                      @let r = t.row!.seen[s.key];
+                    @for (s of stats; track s.key) {
+                      @let r = er.seen[s.key];
                       <div class="mm-row">
                         <span class="stat-label">{{ s.label }}</span>
-                        <span class="num min">{{ num(r?.min) }}</span>
-                        <span class="num max">{{ num(r?.max) }}</span>
+                        <span class="num min">{{ r?.min ?? '—' }}</span>
+                        <span class="num max">{{ r?.max ?? '—' }}</span>
                       </div>
                     }
-                  </div>
+                    @if (sum(er); as total) {
+                      <div class="mm-row total">
+                        <span class="stat-label" title="Zwinność + spostrzegawczość">Suma</span>
+                        <span class="num min">{{ total.min }}</span>
+                        <span class="num max">{{ total.max }}</span>
+                      </div>
+                    }
+                    <div class="extra">
+                      @for (s of extraStats; track s.key) {
+                        @let r = er.seen[s.key];
+                        <div class="mm-row">
+                          <span class="stat-label">{{ s.label }}</span>
+                          <span class="num min">{{ num(r?.min) }}</span>
+                          <span class="num max">{{ num(r?.max) }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
                 } @else {
                   <p class="act-empty">Brak walk w tym akcie</p>
                 }

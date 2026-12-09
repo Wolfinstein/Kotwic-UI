@@ -1,4 +1,5 @@
 import { FEATURE_FLAGS } from '../config/feature-flags.generated';
+import { ENEMY_TO_ACT_MOB } from './mobsData';
 
 /**
  * Real expedition reports, loaded lazily from Vercel Blob (EXPEDITION_REPORTS_URL, see
@@ -76,9 +77,12 @@ export const REPORT_BOSS_ALIASES: Record<string, string> = {
   Geryon: 'Geyron', Astarte: 'Astrate',
 };
 
-/** Maps a report's boss name onto the name the rest of the app (mobsData / simulator) uses. */
+/**
+ * Maps a report's boss name onto the name the rest of the app (mobsData / simulator) uses. Romulus
+ * and Remus are one opponent: a report names either twin as the boss, so both map onto the pair.
+ */
 export function normalizeReportBoss(name: string): string {
-  return REPORT_BOSS_ALIASES[name] ?? name;
+  return REPORT_BOSS_ALIASES[name] ?? ENEMY_TO_ACT_MOB[name] ?? name;
 }
 
 /** Game seasons (start dates). The last entry is the current season. */

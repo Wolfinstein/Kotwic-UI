@@ -11,7 +11,10 @@ import {
 /** One act tile in the detail view. */
 interface ActTile {
   act: number;
+  /** First enemy's row — the act's fight count and data flags are the same for every enemy. */
   row: MatrixRow | null;
+  /** One row per enemy: a single one for most mobs, one per twin for Romulus i Remus. */
+  rows: MatrixRow[];
   thin: boolean;
 }
 
@@ -85,8 +88,9 @@ export class MacierzMobowComponent implements OnInit {
     if (!mob) return [];
     return [1, 2, 3]
       .map(act => {
-        const row = mob.rows.find(r => r.act === act) ?? null;
-        return { act, row, thin: !!row && row.samples > 0 && row.samples < MIN_RELIABLE_SAMPLES };
+        const rows = mob.rows.filter(r => r.act === act);
+        const row = rows[0] ?? null;
+        return { act, row, rows, thin: !!row && row.samples > 0 && row.samples < MIN_RELIABLE_SAMPLES };
       })
       .filter(t => t.row);
   });

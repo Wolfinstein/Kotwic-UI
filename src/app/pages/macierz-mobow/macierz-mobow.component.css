@@ -365,6 +365,20 @@
 }
 
 .mm-head { margin-bottom: 6px; }
+
+/* Twin name above its stats, for opponents fought as a pair (Romulus i Remus). */
+.enemy-name {
+  margin: 0 0 10px;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.extra + .enemy-name {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+}
 .mm-row + .mm-row { margin-top: 6px; }
 
 .cap {

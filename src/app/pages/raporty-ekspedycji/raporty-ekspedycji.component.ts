@@ -40,6 +40,7 @@ export class RaportyEkspedycjiComponent implements OnInit {
   /** Combat stats first, then the rest. */
   readonly statOrder = [...KEY_STATS, ...REPORT_STAT_KEYS.filter(k => !KEY_STATS.includes(k))];
   readonly statLabels = STAT_LABELS;
+  readonly bossName = normalizeReportBoss;
 
   loading = signal(true);
   loadError = signal<string | null>(null);
@@ -122,7 +123,7 @@ export class RaportyEkspedycjiComponent implements OnInit {
   });
 
   /** Bosses in order of their overall report count, with counts under the other active filters. */
-  bosses = computed(() => this.options('boss', r => r.boss, this.boss(), byTotalDesc));
+  bosses = computed(() => this.options('boss', r => normalizeReportBoss(r.boss), this.boss(), byTotalDesc));
 
   starOptions = computed(() => this.options('stars', r => r.stars, this.stars(), (a, b) => a.value - b.value));
 
@@ -160,7 +161,7 @@ export class RaportyEkspedycjiComponent implements OnInit {
   private totals = computed(() => {
     const t = new Map<string, number>();
     for (const r of this.reports()) {
-      for (const key of ['boss:' + r.boss, 'event:' + (r.eventName || NO_EVENT)]) t.set(key, (t.get(key) ?? 0) + 1);
+      for (const key of ['boss:' + normalizeReportBoss(r.boss), 'event:' + (r.eventName || NO_EVENT)]) t.set(key, (t.get(key) ?? 0) + 1);
     }
     return t;
   });
@@ -184,7 +185,7 @@ export class RaportyEkspedycjiComponent implements OnInit {
 
     if (skip !== 'location' && location && r.location !== location) return false;
     if (skip !== 'event' && event && (event === NO_EVENT ? !!r.eventName : r.eventName !== event)) return false;
-    if (skip !== 'boss' && boss && r.boss !== boss) return false;
+    if (skip !== 'boss' && boss && normalizeReportBoss(r.boss) !== boss) return false;
     if (skip !== 'stars' && stars !== '' && r.stars !== stars) return false;
     if (skip !== 'difficulty' && difficulty && r.difficulty !== difficulty) return false;
     if (skip !== 'result' && result && (result === 'W') !== r.won) return false;
@@ -327,7 +328,8 @@ export class RaportyEkspedycjiComponent implements OnInit {
   enemyGroups(r: ExpeditionReport): { enemy: ReportEnemy; name: string; count: number; isBoss: boolean }[] {
     const groups = new Map<string, { enemy: ReportEnemy; name: string; count: number; isBoss: boolean }>();
     for (const e of r.enemies) {
-      const isBoss = e.name === r.boss;
+      // Both twins of Romulus i Remus are the boss, whichever one the report names.
+      const isBoss = normalizeReportBoss(e.name) === normalizeReportBoss(r.boss);
       const baseName = isBoss ? e.name : e.name.replace(/ \d+$/, '');
       const key = baseName + '|' + e.hpMax + '|' + e.initiative + '|' + REPORT_STAT_KEYS.map(k => e[k]).join(',');
       const group = groups.get(key);
