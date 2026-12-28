@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Character, Attributes, TalizmanLevels, ArcaneLevels, DashboardValues, Evolutions, WeaponDamage, BreakdownSection, BreakdownStep } from '../models/character';
 import { describeWeaponDamageScaling } from '../logic/item/qualityWeaponMultiplier';
+import { isLegendary } from '../logic/item/qualityMultiplierUtils';
 import { ArmourDictionary } from '../logic/dictionaries/ArmourDictionary';
 import { BaseDictionary } from '../logic/dictionaries/BaseDictionary';
 import { JewelsDictionary } from '../logic/dictionaries/JewelsDictionary';
@@ -1301,7 +1302,9 @@ export class DashboardService {
       player.stats.addNonAgnosticStats(stats)
       const bonusResults = this.resolveBonuses(player.bonuses, player, weapon);
       let trafienieLegDystans = 0;
-      const isLegendary = [ItemRarity.LEGENDARNY, ItemRarity.LEGENDARNY_DOBRY, ItemRarity.LEGENDARNY_DOSKONALY].includes(weapon.getRarity());
+      // Ranged weapons only get Siła bonuses from legendary up (incl. epic and Starożytny): light +1/4 Siły damage and
+      // +1/1 Siły hit, heavy +1/2 Siły to both (per the game's item tester, test_items.php).
+      const silaDystans = isLegendary(weapon.getRarity()) ? player.stats.sila : 0;
       minDmg += bonusResults.minDmg;
 
       maxDmg += bonusResults.maxDmg;
@@ -1339,21 +1342,19 @@ export class DashboardService {
         critMulti += player.stats.critMultiPalna2h + 2.0;
       } else if (genre === ItemGenre.RANGE_1H) {
         trafienieProcentowe = Math.floor((1 + player.stats.trafienieProcentoweDystans) * 100) / 100;
-        minDmg += player.stats.minDpsDystans1h + Math.floor(player.stats.sila / 4);
-        maxDmg += player.stats.maxDpsDystans1h + Math.floor(player.stats.sila / 4);
+        minDmg += player.stats.minDpsDystans1h + Math.floor(silaDystans / 4);
+        maxDmg += player.stats.maxDpsDystans1h + Math.floor(silaDystans / 4);
         ataki += player.stats.atakiDystans1h;
-        // Only legendary ranged weapons add Siła to hit chance.
-        if (isLegendary) trafienieLegDystans += player.stats.sila;
+        trafienieLegDystans += silaDystans;
         trafienie += (player.stats.trafienieDystans + trafienieLegDystans + Math.floor(player.stats.spostrzegawczosc * 2) + (player.stats.zwinnosc * 2)) * trafienieProcentowe;
         critChance += player.stats.critChanceDystans;
         critMulti += player.stats.critMultiDystans1h + 3.5;
       } else if (genre === ItemGenre.RANGE_2H) {
         trafienieProcentowe = Math.floor((1 + player.stats.trafienieProcentoweDystans) * 100) / 100;
-        minDmg += player.stats.minDpsDystans2h + Math.floor(player.stats.sila / 2);
-        maxDmg += player.stats.maxDpsDystans2h + Math.floor(player.stats.sila / 2);
+        minDmg += player.stats.minDpsDystans2h + Math.floor(silaDystans / 2);
+        maxDmg += player.stats.maxDpsDystans2h + Math.floor(silaDystans / 2);
         ataki += player.stats.atakiDystans2h;
-        // Only legendary ranged weapons add Siła to hit chance.
-        if (isLegendary) trafienieLegDystans += player.stats.sila / 2;
+        trafienieLegDystans += silaDystans / 2;
         trafienie += (player.stats.trafienieDystans + Math.floor(trafienieLegDystans) + (player.stats.spostrzegawczosc * 2) + (player.stats.zwinnosc * 2)) * trafienieProcentowe;
         critChance += player.stats.critChanceDystans;
         critMulti += player.stats.critMultiDystans2h + 3.5;
@@ -1482,13 +1483,14 @@ export class DashboardService {
     const totalMax = v.player.stats[maxField] as number;
 
     const s = v.player.stats;
+    const silaDystans = isLegendary(v.weapon.getRarity()) ? s.sila : 0;
     const attr: Record<string, [string, number]> = {
       [ItemGenre.WHITE_1H]: ['Siła', s.sila],
       [ItemGenre.WHITE_2H]: ['Siła', s.sila],
       [ItemGenre.GUN_1H]: ['1/3 wiedzy', Math.floor(s.wiedza / 3)],
       [ItemGenre.GUN_2H]: ['1/3 wiedzy', Math.floor(s.wiedza / 3)],
-      [ItemGenre.RANGE_1H]: ['1/4 siły', Math.floor(s.sila / 4)],
-      [ItemGenre.RANGE_2H]: ['1/2 siły', Math.floor(s.sila / 2)],
+      [ItemGenre.RANGE_1H]: ['1/4 siły', Math.floor(silaDystans / 4)],
+      [ItemGenre.RANGE_2H]: ['1/2 siły', Math.floor(silaDystans / 2)],
     };
     const [attrLabel, attrValue] = attr[v.genre];
 

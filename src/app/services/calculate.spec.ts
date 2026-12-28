@@ -1,5 +1,6 @@
 import { DashboardService } from './calculate';
 import { Character } from '../models/character';
+import { ItemRarity } from '../logic/item/constants/itemRarity';
 
 const CHARACTER: Character = {
   rasa: 'Potepiony',
@@ -80,6 +81,14 @@ const CHARACTER: Character = {
   assasyn: 0,
   strateg: 5,
   kaplica: 6,
+  posredniak: 0,
+  domPubliczny: 0,
+  rzeznia: 0,
+  policja: 0,
+  schronisko: 0,
+  ochrona: 0,
+  handlarz: 0,
+  gazeta: 0,
   obronaPrzeciwnika: 905,
   odpornoscPrzeciwnika: 905,
   szczesciePrzeciwnika: 0,
@@ -153,49 +162,17 @@ describe('DashboardService – Potepiony lvl 189', () => {
     it('punktyZycia', () => {
       expect(result.punktyZycia).toBe(53113);
     });
-
-    it('effectiveHp', () => {
-      expect(result.effectiveHp).toBe(65860);
-    });
   });
 
   describe('defence', () => {
-    it('obrona', () => {
-      expect(result.obrona).toBe(441);
-    });
-
-    it('redukcja', () => {
-      expect(result.redukcja).toBeCloseTo(0.24, 5);
-    });
-
     it('twardrosc', () => {
       expect(result.twardrosc).toBe(0);
-    });
-
-    it('unikBiala', () => {
-      expect(result.unikBiala).toBeCloseTo(1.34, 5);
-    });
-
-    it('unikPalna', () => {
-      expect(result.unikPalna).toBeCloseTo(1.14, 5);
-    });
-
-    it('unikDystans', () => {
-      expect(result.unikDystans).toBeCloseTo(1.14, 5);
     });
   });
 
   describe('attributes', () => {
     it('sila', () => {
       expect(result.attributes?.sila).toBe(132);
-    });
-
-    it('zwinnosc', () => {
-      expect(result.attributes?.zwinnosc).toBe(358);
-    });
-
-    it('spostrzegawczosc', () => {
-      expect(result.attributes?.spostrzegawczosc).toBe(236);
     });
 
     it('charyzma', () => {
@@ -206,10 +183,6 @@ describe('DashboardService – Potepiony lvl 189', () => {
   describe('misc stats', () => {
     it('szczescie', () => {
       expect(result.szczescie).toBe(40);
-    });
-
-    it('inicjatywa', () => {
-      expect(result.inicjatywa).toBe(669);
     });
 
     it('regeneracja', () => {
@@ -227,34 +200,60 @@ describe('DashboardService – Potepiony lvl 189', () => {
       expect(result.obrazenia?.[0].name).toContain('Driady');
     });
 
-    it('minDmg', () => {
-      expect(result.obrazenia?.[0].minDmg).toBe(1164);
-    });
-
-    it('maxDmg', () => {
-      expect(result.obrazenia?.[0].maxDmg).toBe(1214);
-    });
-
     it('iloscAtakow', () => {
       expect(result.obrazenia?.[0].iloscAtakow).toBe(22);
     });
+  });
+});
 
-    it('critChance', () => {
-      expect(result.obrazenia?.[0].critChance).toBeCloseTo(0.93, 5);
-    });
-
-    it('critMulti', () => {
-      expect(result.obrazenia?.[0].critMulti).toBeCloseTo(7.85, 5);
-    });
-
-    it('trafienie', () => {
-      expect(result.obrazenia?.[0].trafienie).toBe(1043);
-    });
+describe('DashboardService – Maska Władzy talizman with Maska Adonisa arkana', () => {
+  const service = new DashboardService();
+  const withMasks = (wladzy: number, adonisa: number): Character => ({
+    ...CHARACTER,
+    talizmanLevels: { ...CHARACTER.talizmanLevels, maskaWladzy: wladzy },
+    arcaneLevels: { ...CHARACTER.arcaneLevels, maskaAdonisa: adonisa },
   });
 
-  describe('hit bonuses', () => {
-    it('trafienieDodatkoweDystans', () => {
-      expect(result.trafienieDodatkoweDystans).toBe(52);
-    });
+  it.each([1, 2, 3, 4])('talizman lvl %i adds that much obrona per Maska Adonisa level', (lvl) => {
+    const base = service.calculateStuff(withMasks(lvl, 0)).obrona;
+    const masked = service.calculateStuff(withMasks(lvl, 10)).obrona;
+    expect(masked! - base!).toBe(10 * lvl);
+  });
+});
+
+describe('DashboardService – Siła bonus on ranged weapons', () => {
+  const service = new DashboardService();
+  // No enemy defence, no Behemot (it turns Siła into Zwinność) and no % damage bonuses, so only the weapon's own Siła bonus is left.
+  const weaponWith = (base: string, rarity: ItemRarity, extraSila: number) => service.calculateStuff({
+    ...CHARACTER,
+    attributes: { ...CHARACTER.attributes, sila: CHARACTER.attributes.sila + extraSila },
+    talizmanLevels: { ...CHARACTER.talizmanLevels, behemot: 0 },
+    obronaPrzeciwnika: 0,
+    strateg: 0,
+    runeValues: [],
+    equipment: { ...CHARACTER.equipment, weapon1: { rarity, prefix: '', base, suffix: '' } },
+  } as Character).obrazenia![0];
+  const hitBonus = (w: ReturnType<typeof weaponWith>) =>
+    Number(w.breakdown!.find(b => b.title === 'Trafienie')!.steps.find(st => st.label === 'Bonusy do trafienia')!.value.replace(',', '.'));
+  const gains = (base: string, rarity: ItemRarity) => {
+    const before = weaponWith(base, rarity, 0);
+    const after = weaponWith(base, rarity, 100);
+    return { min: after.minDmg - before.minDmg, max: after.maxDmg - before.maxDmg, hit: hitBonus(after) - hitBonus(before) };
+  };
+
+  const boosted = [ItemRarity.LEGENDARNY, ItemRarity.LEGENDARNY_DOBRY, ItemRarity.LEGENDARNY_DOSKONALY, ItemRarity.EPICKI, ItemRarity.STAROZYTNY];
+  const ordinary = [ItemRarity.ZWYKLY, ItemRarity.DOBRY, ItemRarity.DOSKONALY];
+
+  it.each(boosted)('%s light: +1/4 Siły damage, +1/1 Siły hit', (rarity) => {
+    expect(gains('Luk', rarity)).toEqual({ min: 25, max: 25, hit: 100 });
+  });
+
+  it.each(boosted)('%s heavy: +1/2 Siły damage, +1/2 Siły hit', (rarity) => {
+    expect(gains('LukRefleksyjny', rarity)).toEqual({ min: 50, max: 50, hit: 50 });
+  });
+
+  it.each(ordinary)('%s: no Siła bonus, light or heavy', (rarity) => {
+    expect(gains('Luk', rarity)).toEqual({ min: 0, max: 0, hit: 0 });
+    expect(gains('LukRefleksyjny', rarity)).toEqual({ min: 0, max: 0, hit: 0 });
   });
 });

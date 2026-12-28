@@ -384,15 +384,19 @@ export class TalismanyAndArkany {
   private doMaskaDef(player: Player): Player {
     switch (this.maskaWladzy) {
       case 1:
+        player.addObronaDodatkowa(this.aMaskaDef * 1);
         player.addBaseLife(this.aMaskaDef * 5);
         break;
       case 2:
+        player.addObronaDodatkowa(this.aMaskaDef * 2);
         player.addBaseLife(this.aMaskaDef * 10);
         break;
       case 3:
+        player.addObronaDodatkowa(this.aMaskaDef * 3);
         player.addBaseLife(this.aMaskaDef * 20);
         break;
       case 4:
+        player.addObronaDodatkowa(this.aMaskaDef * 4);
         player.addBaseLife(this.aMaskaDef * 30);
         break;
       default:
