@@ -6,6 +6,13 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["start", "--", "--port", "4200"],
       "port": 4200
+    },
+    {
+      "name": "kotwic-dev-sim",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["start", "--", "--port", "4201"],
+      "env": { "EKSPEDYCJA_ENABLED": "true" },
+      "port": 4201
     }
   ]
 }

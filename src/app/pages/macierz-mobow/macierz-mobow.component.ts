@@ -77,7 +77,7 @@ export class MacierzMobowComponent implements OnInit {
     return rows;
   });
 
-  selected = computed(() => {
+  selected = computed<MobMatrix | null>(() => {
     const list = this.matrices();
     return list.find(m => m.name === this.selectedName()) ?? list[0] ?? null;
   });
