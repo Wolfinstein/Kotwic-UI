@@ -1571,9 +1571,13 @@ export class DashboardService {
     const h = v.hit;
     const hitLimited = h.rawHit > h.maxHit ? `górnym limitem ${h.maxHit}%` : h.rawHit < h.minHit ? `dolnym limitem ${h.minHit}%` : null;
     const skillLabel = isWhite ? 'zwinność' : isRange ? 'zwinność + spostrzegawczość' : 'spostrzegawczość';
+    // Siła's share of the hit bonus (light ranged: all of it, heavy: half), shown apart from the item bonuses.
+    const silaHit = v.genre === ItemGenre.RANGE_1H ? silaDystans : v.genre === ItemGenre.RANGE_2H ? silaDystans / 2 : 0;
+    const otherHit = h.z - silaHit;
     const hitSteps: BreakdownStep[] = [
       { label: `Twoja ${skillLabel} × 2`, value: num(2 * h.y) },
-      { label: 'Bonusy do trafienia', value: (h.z >= 0 ? '+' : '') + num(h.z) },
+      { label: 'Bonusy do trafienia', value: (otherHit >= 0 ? '+' : '') + num(otherHit) },
+      ...(silaHit ? [{ label: v.genre === ItemGenre.RANGE_1H ? 'Siła' : '1/2 siły', value: signed(silaHit, silaHit) }] : []),
       { label: 'Trafienie procentowe', value: `× ${num(h.p)}` },
       { label: `Przeciwnik: ${skillLabel} × 2`, value: num(-2 * h.r) },
       {

@@ -234,7 +234,7 @@ describe('DashboardService – Siła bonus on ranged weapons', () => {
     equipment: { ...CHARACTER.equipment, weapon1: { rarity, prefix: '', base, suffix: '' } },
   } as Character).obrazenia![0];
   const hitBonus = (w: ReturnType<typeof weaponWith>) =>
-    Number(w.breakdown!.find(b => b.title === 'Trafienie')!.steps.find(st => st.label === 'Bonusy do trafienia')!.value.replace(',', '.'));
+    Number((w.breakdown!.find(b => b.title === 'Trafienie')!.steps.find(st => /siły|Siła/.test(st.label))?.value ?? '0').replace(',', '.'));
   const gains = (base: string, rarity: ItemRarity) => {
     const before = weaponWith(base, rarity, 0);
     const after = weaponWith(base, rarity, 100);
