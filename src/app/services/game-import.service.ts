@@ -194,14 +194,31 @@ function baseNameToRegexSource(name: string): string {
   return spaced.split(' ').map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s-]*');
 }
 
+/**
+ * During the winter event the game renames some item bases (same baseType id and stats).
+ * Maps the event name (without diacritics) to the regular BASE_ITEMS name.
+ */
+const EVENT_BASE_NAMES: Record<string, string> = {
+  'Prezent': 'Kurtka',
+  'Karp': 'Noz',
+  'Sanki': 'Kosa',
+  'WyrzutniaSniezek': 'Uzi',
+  'Bombka': 'Shuriken',
+};
+
+const BASE_NAME_LOOKUP: { name: string; base: BaseItemDef }[] = [
+  ...BASE_ITEMS.map(base => ({ name: base.name, base })),
+  ...Object.entries(EVENT_BASE_NAMES).map(([name, target]) => ({ name, base: BASE_ITEMS.find(b => b.name === target)! })),
+];
+
 function findBaseItem(text: string): { base: BaseItemDef; index: number; matchedText: string } | null {
   const asciiText = stripDiacritics(text);
   let best: { base: BaseItemDef; index: number; matchedText: string } | null = null;
-  for (const b of BASE_ITEMS) {
-    const re = new RegExp('\\b' + baseNameToRegexSource(b.name) + '\\b', 'i');
+  for (const { name, base } of BASE_NAME_LOOKUP) {
+    const re = new RegExp('\\b' + baseNameToRegexSource(name) + '\\b', 'i');
     const m = asciiText.match(re);
     if (m && m.index !== undefined && (!best || m[0].length > best.matchedText.length)) {
-      best = { base: b, index: m.index, matchedText: m[0] };
+      best = { base, index: m.index, matchedText: m[0] };
     }
   }
   return best;
